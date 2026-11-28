@@ -20,7 +20,7 @@ body {
 
 .bar,
 .workspace {
-  width: min(100% - 2.5rem, 56rem);
+  width: min(100% - 2.5rem, 65rem);
   margin-inline: auto;
 }
 
@@ -33,7 +33,9 @@ body {
 }
 
 .brand {
+  color: inherit;
   font: bold 1.65rem Georgia, serif;
+  text-decoration: none;
 }
 
 .docs {
@@ -48,6 +50,86 @@ body {
 h1 {
   margin: 0 0 2rem;
   font: normal clamp(2.25rem, 6vw, 4rem) / 1.1 Georgia, serif;
+}
+
+.catalog {
+  margin-block-end: 2rem;
+}
+
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.85rem;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.module-card {
+  display: block;
+  height: 100%;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid #dedfd6;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+}
+
+.module-card:hover {
+  border-color: #24614b;
+  background: #f6fbf7;
+}
+
+.module-card h3 {
+  margin: 0;
+  color: #184b39;
+  font-size: 1rem;
+}
+
+.module-card p {
+  margin: 0.35rem 0 0;
+  color: #444c43;
+  font-size: 0.93rem;
+  line-height: 1.5;
+}
+
+.catalog-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-block-end: 1.5rem;
+  color: #184b39;
+  text-underline-offset: 0.2em;
+}
+
+.module-code {
+  margin: 0 0 0.4rem;
+  color: #24614b;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.module-summary {
+  max-width: 44rem;
+  margin: -0.9rem 0 1.5rem;
+  color: #444c43;
+  line-height: 1.55;
+}
+
+.module-scope {
+  max-width: 44rem;
+}
+
+.workflows {
+  margin: 0.85rem 0 0;
+  padding-inline-start: 1.4rem;
+  line-height: 1.65;
 }
 
 .panel {
