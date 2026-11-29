@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from 'react-router-dom';
 import HealthPanel from './HealthPanel.jsx';
 import { ModuleIndex, ModulePage, NotFoundPage } from './Modules.jsx';
+import InventoryPage from './inventory/InventoryPage.jsx';
 
 function HomePage() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
       <main className="workspace">
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/modules/inventory" element={<InventoryPage />} />
           <Route path="/modules/:slug" element={<ModulePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
