@@ -108,9 +108,11 @@ export default function ReceiptDetailDialog({ receiptId, onClose, onChanged }) {
                     <td>{formatDay(line.expiry_date)}</td>
                     <td className="inv-number">{formatMoney(line.line_amount)}</td>
                     <td className="inv-code">{line.batch_code}</td>
-                    <td className="inv-actions">
+                    <td>
                       {data.status === 'active' && (
-                        <button type="button" onClick={() => setMode({ type: 'line', lineId: line.id })}>Sửa</button>
+                        <div className="inv-actions">
+                          <button type="button" onClick={() => setMode({ type: 'line', lineId: line.id })}>Sửa</button>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -348,7 +350,7 @@ function History({ history }) {
               </p>
             ) : (
               <ul className="inv-history-changes">
-                {Object.keys(entry.changes.after ?? {}).map((key) => (
+                {Object.keys(entry.changes.after ?? {}).filter((key) => !key.endsWith('_id')).map((key) => (
                   <li key={key}>
                     {CHANGE_LABELS[key] ?? key}: {formatChangeValue(key, entry.changes.before?.[key])} →{' '}
                     <strong>{formatChangeValue(key, entry.changes.after[key])}</strong>

@@ -42,8 +42,10 @@ export default function ReceiptsPanel() {
                         {receipt.status === 'active' ? 'Đang hiệu lực' : 'Đã hủy'}
                       </span>
                     </td>
-                    <td className="inv-actions">
-                      <button type="button" onClick={() => setOpenReceiptId(receipt.id)}>Xem</button>
+                    <td>
+                      <div className="inv-actions">
+                        <button type="button" onClick={() => setOpenReceiptId(receipt.id)}>Xem</button>
+                      </div>
                     </td>
                   </tr>
                 ))}

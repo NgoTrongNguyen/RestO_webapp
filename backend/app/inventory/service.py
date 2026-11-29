@@ -1,8 +1,11 @@
 """Danh mục UC4: nhà cung cấp, nguyên liệu và hệ số quy đổi đơn vị.
 
 Chỉ đọc và ghi các bảng inventory_*. Mỗi hàm nhận một kết nối psycopg; router mở kết nối
-và transaction kết thúc khi khối `with connect()` đóng. Mọi thao tác ghi đều được ghi nhật ký.
-Không có thao tác xóa: thay vào đó chuyển sang ngừng dùng.
+và transaction kết thúc khi khối `with connect()` đóng.
+
+Quy tắc theo mức độ đã dùng:
+- Chưa có phiếu nhập nào dùng tới: coi là đang nhập liệu, được xóa hẳn và không ghi nhật ký.
+- Đã có phiếu nhập dùng tới: không xóa được (chỉ ngừng dùng), mọi lần sửa đều ghi nhật ký.
 """
 
 import psycopg
@@ -11,7 +14,6 @@ from .common import (
     blank_to_none,
     conflict,
     invalid,
-    log_create,
     log_update,
     not_found,
     require_fields,
@@ -29,22 +31,32 @@ from .schemas import (
 
 # Nhà cung cấp
 
+# Đã dùng: có phiếu nhập của NCC này, hoặc NCC từng được ghi trên một phiếu rồi bị đổi sang NCC khác.
+SUPPLIER_SELECT = """
+    SELECT s.*, (
+        EXISTS (SELECT 1 FROM inventory_receipts r WHERE r.supplier_id = s.id)
+        OR EXISTS (
+            SELECT 1 FROM inventory_change_logs l
+            WHERE l.entity_type = 'receipt'
+              AND (l.changes -> 'before' ->> 'supplier_id' = s.id::text
+                   OR l.changes -> 'after' ->> 'supplier_id' = s.id::text)
+        )
+    ) AS in_use
+    FROM inventory_suppliers s
+"""
+
 
 def list_suppliers(connection: psycopg.Connection, include_inactive: bool) -> list[dict]:
     return connection.execute(
-        """
-        SELECT * FROM inventory_suppliers
-        WHERE %(all)s OR is_active
-        ORDER BY code
-        """,
+        SUPPLIER_SELECT + " WHERE %(all)s OR s.is_active ORDER BY s.code",
         {"all": include_inactive},
     ).fetchall()
 
 
 def get_supplier(connection: psycopg.Connection, supplier_id: int, *, lock: bool = False) -> dict:
-    statement = "SELECT * FROM inventory_suppliers WHERE id = %s"
+    statement = SUPPLIER_SELECT + " WHERE s.id = %s"
     if lock:
-        statement += " FOR UPDATE"
+        statement += " FOR UPDATE OF s"
     row = connection.execute(statement, (supplier_id,)).fetchone()
     if row is None:
         raise not_found("Không tìm thấy nhà cung cấp.")
@@ -59,12 +71,11 @@ def create_supplier(
         """
         INSERT INTO inventory_suppliers (code, name, phone, address)
         VALUES (%s, %s, %s, %s)
-        RETURNING *
+        RETURNING id
         """,
         (code, payload.name, blank_to_none(payload.phone), blank_to_none(payload.address)),
     ).fetchone()
-    log_create(connection, "supplier", row, staff_id)
-    return row
+    return get_supplier(connection, row["id"])
 
 
 def update_supplier(
@@ -78,28 +89,47 @@ def update_supplier(
             changes[column] = blank_to_none(changes[column])
     update_row(connection, "inventory_suppliers", supplier_id, changes)
     after = get_supplier(connection, supplier_id)
-    log_update(connection, "supplier", before, after, staff_id)
+    if after["in_use"]:
+        log_update(connection, "supplier", before, after, staff_id)
     return after
+
+
+def delete_supplier(connection: psycopg.Connection, supplier_id: int, staff_id: int | None) -> None:
+    supplier = get_supplier(connection, supplier_id, lock=True)
+    if supplier["in_use"]:
+        raise conflict(
+            f"Nhà cung cấp {supplier['name']} đã có trong phiếu nhập, không xóa được. Hãy chuyển sang Ngừng dùng."
+        )
+    connection.execute(
+        "DELETE FROM inventory_change_logs WHERE entity_type = 'supplier' AND entity_id = %s", (supplier_id,)
+    )
+    connection.execute("DELETE FROM inventory_suppliers WHERE id = %s", (supplier_id,))
 
 
 # Nguyên liệu
 
+# Đã dùng: có dòng phiếu, lô hoặc dòng lịch sử kho (kể cả dòng phiếu đã đổi sang nguyên liệu khác).
+INGREDIENT_SELECT = """
+    SELECT i.*, (
+        EXISTS (SELECT 1 FROM inventory_receipt_details d WHERE d.ingredient_id = i.id)
+        OR EXISTS (SELECT 1 FROM inventory_batches b WHERE b.ingredient_id = i.id)
+        OR EXISTS (SELECT 1 FROM inventory_stock_movements m WHERE m.ingredient_id = i.id)
+    ) AS in_use
+    FROM inventory_ingredients i
+"""
+
 
 def list_ingredients(connection: psycopg.Connection, include_inactive: bool) -> list[dict]:
     return connection.execute(
-        """
-        SELECT * FROM inventory_ingredients
-        WHERE %(all)s OR is_active
-        ORDER BY code
-        """,
+        INGREDIENT_SELECT + " WHERE %(all)s OR i.is_active ORDER BY i.code",
         {"all": include_inactive},
     ).fetchall()
 
 
 def get_ingredient(connection: psycopg.Connection, ingredient_id: int, *, lock: bool = False) -> dict:
-    statement = "SELECT * FROM inventory_ingredients WHERE id = %s"
+    statement = INGREDIENT_SELECT + " WHERE i.id = %s"
     if lock:
-        statement += " FOR UPDATE"
+        statement += " FOR UPDATE OF i"
     row = connection.execute(statement, (ingredient_id,)).fetchone()
     if row is None:
         raise not_found("Không tìm thấy nguyên liệu.")
@@ -114,12 +144,11 @@ def create_ingredient(
         """
         INSERT INTO inventory_ingredients (code, name, base_unit, min_stock_level)
         VALUES (%s, %s, %s, %s)
-        RETURNING *
+        RETURNING id
         """,
         (code, payload.name, payload.base_unit, payload.min_stock_level),
     ).fetchone()
-    log_create(connection, "ingredient", row, staff_id)
-    return row
+    return get_ingredient(connection, row["id"])
 
 
 def update_ingredient(
@@ -131,11 +160,7 @@ def update_ingredient(
 
     new_unit = changes.get("base_unit")
     if new_unit is not None and new_unit.casefold() != before["base_unit"].casefold():
-        has_receipts = connection.execute(
-            "SELECT 1 FROM inventory_receipt_details WHERE ingredient_id = %s LIMIT 1",
-            (ingredient_id,),
-        ).fetchone()
-        if has_receipts or before["current_stock"] != 0:
+        if before["in_use"]:
             raise conflict("Không đổi được đơn vị chuẩn khi nguyên liệu đã có phiếu nhập.")
         has_conversions = connection.execute(
             "SELECT 1 FROM inventory_unit_conversions WHERE ingredient_id = %s LIMIT 1",
@@ -146,14 +171,38 @@ def update_ingredient(
 
     update_row(connection, "inventory_ingredients", ingredient_id, changes)
     after = get_ingredient(connection, ingredient_id)
-    log_update(connection, "ingredient", before, after, staff_id)
+    if after["in_use"]:
+        log_update(connection, "ingredient", before, after, staff_id)
     return after
+
+
+def delete_ingredient(connection: psycopg.Connection, ingredient_id: int, staff_id: int | None) -> None:
+    ingredient = get_ingredient(connection, ingredient_id, lock=True)
+    if ingredient["in_use"]:
+        raise conflict(
+            f"Nguyên liệu {ingredient['name']} đã có trong phiếu nhập, không xóa được. Hãy chuyển sang Ngừng dùng."
+        )
+    connection.execute(
+        """
+        DELETE FROM inventory_change_logs
+        WHERE (entity_type = 'ingredient' AND entity_id = %(id)s)
+           OR (entity_type = 'unit_conversion' AND entity_id IN (
+                SELECT id FROM inventory_unit_conversions WHERE ingredient_id = %(id)s))
+        """,
+        {"id": ingredient_id},
+    )
+    connection.execute("DELETE FROM inventory_unit_conversions WHERE ingredient_id = %s", (ingredient_id,))
+    connection.execute("DELETE FROM inventory_ingredients WHERE id = %s", (ingredient_id,))
 
 
 # Hệ số quy đổi đơn vị
 
+# Đã dùng: có dòng phiếu nhập của nguyên liệu này với đúng đơn vị đó.
 CONVERSION_SELECT = """
-    SELECT c.*, i.name AS ingredient_name, i.base_unit
+    SELECT c.*, i.name AS ingredient_name, i.base_unit, EXISTS (
+        SELECT 1 FROM inventory_receipt_details d
+        WHERE d.ingredient_id = c.ingredient_id AND lower(btrim(d.input_unit)) = lower(btrim(c.unit))
+    ) AS in_use
     FROM inventory_unit_conversions c
     JOIN inventory_ingredients i ON i.id = c.ingredient_id
 """
@@ -173,8 +222,11 @@ def list_unit_conversions(
     ).fetchall()
 
 
-def get_unit_conversion(connection: psycopg.Connection, conversion_id: int) -> dict:
-    row = connection.execute(CONVERSION_SELECT + " WHERE c.id = %s", (conversion_id,)).fetchone()
+def get_unit_conversion(connection: psycopg.Connection, conversion_id: int, *, lock: bool = False) -> dict:
+    statement = CONVERSION_SELECT + " WHERE c.id = %s"
+    if lock:
+        statement += " FOR UPDATE OF c"
+    row = connection.execute(statement, (conversion_id,)).fetchone()
     if row is None:
         raise not_found("Không tìm thấy hệ số quy đổi.")
     return row
@@ -199,9 +251,7 @@ def create_unit_conversion(
         """,
         (code, payload.ingredient_id, payload.unit, payload.factor),
     ).fetchone()
-    created = get_unit_conversion(connection, row["id"])
-    log_create(connection, "unit_conversion", created, staff_id)
-    return created
+    return get_unit_conversion(connection, row["id"])
 
 
 def update_unit_conversion(
@@ -210,13 +260,31 @@ def update_unit_conversion(
     payload: UnitConversionUpdate,
     staff_id: int | None,
 ) -> dict:
-    connection.execute("SELECT 1 FROM inventory_unit_conversions WHERE id = %s FOR UPDATE", (conversion_id,))
-    before = get_unit_conversion(connection, conversion_id)
+    before = get_unit_conversion(connection, conversion_id, lock=True)
     changes = payload.model_dump(exclude_unset=True)
     require_fields(changes, "unit", "factor", "is_active")
     if "unit" in changes:
         ensure_not_base_unit(changes["unit"], before)
+        if before["in_use"] and changes["unit"].casefold() != before["unit"].casefold():
+            raise conflict(
+                "Đơn vị này đã dùng trong phiếu nhập, không đổi tên được. "
+                "Hãy ngừng dùng hệ số này và thêm hệ số mới."
+            )
     update_row(connection, "inventory_unit_conversions", conversion_id, changes)
     after = get_unit_conversion(connection, conversion_id)
-    log_update(connection, "unit_conversion", before, after, staff_id)
+    if after["in_use"]:
+        log_update(connection, "unit_conversion", before, after, staff_id)
     return after
+
+
+def delete_unit_conversion(connection: psycopg.Connection, conversion_id: int, staff_id: int | None) -> None:
+    conversion = get_unit_conversion(connection, conversion_id, lock=True)
+    if conversion["in_use"]:
+        raise conflict(
+            f"Đơn vị {conversion['unit']} đã dùng trong phiếu nhập, không xóa được. Hãy chuyển sang Ngừng dùng."
+        )
+    connection.execute(
+        "DELETE FROM inventory_change_logs WHERE entity_type = 'unit_conversion' AND entity_id = %s",
+        (conversion_id,),
+    )
+    connection.execute("DELETE FROM inventory_unit_conversions WHERE id = %s", (conversion_id,))

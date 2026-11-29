@@ -129,7 +129,7 @@ def restaurant_today(connection: psycopg.Connection) -> date:
 
 # Nhật ký thao tác
 
-SNAPSHOT_EXCLUDED = {"id", "created_at", "updated_at"}
+SNAPSHOT_EXCLUDED = {"id", "created_at", "updated_at", "in_use"}
 
 
 def snapshot(row: dict[str, Any]) -> dict[str, Any]:
@@ -183,19 +183,6 @@ def log_change(
             reason,
             staff_id,
         ),
-    )
-
-
-def log_create(
-    connection: psycopg.Connection, entity_type: str, row: dict[str, Any], staff_id: int | None
-) -> None:
-    log_change(
-        connection,
-        entity_type=entity_type,
-        entity=row,
-        action="create",
-        changes={"after": snapshot(row)},
-        staff_id=staff_id,
     )
 
 

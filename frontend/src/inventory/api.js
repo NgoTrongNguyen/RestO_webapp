@@ -53,16 +53,19 @@ async function request(path, { method = 'GET', body, signal } = {}) {
   return data;
 }
 
+// Xóa chỉ được khi chưa có phiếu nhập nào dùng tới (in_use = false); máy chủ kiểm tra lại.
 export const suppliersApi = {
   list: (signal) => request('/suppliers?include_inactive=true', { signal }),
   create: (body) => request('/suppliers', { method: 'POST', body }),
   update: (id, body) => request(`/suppliers/${id}`, { method: 'PATCH', body }),
+  remove: (id) => request(`/suppliers/${id}`, { method: 'DELETE' }),
 };
 
 export const ingredientsApi = {
   list: (signal) => request('/ingredients?include_inactive=true', { signal }),
   create: (body) => request('/ingredients', { method: 'POST', body }),
   update: (id, body) => request(`/ingredients/${id}`, { method: 'PATCH', body }),
+  remove: (id) => request(`/ingredients/${id}`, { method: 'DELETE' }),
 };
 
 export const unitConversionsApi = {
@@ -71,6 +74,7 @@ export const unitConversionsApi = {
   listActive: (signal) => request('/unit-conversions', { signal }),
   create: (body) => request('/unit-conversions', { method: 'POST', body }),
   update: (id, body) => request(`/unit-conversions/${id}`, { method: 'PATCH', body }),
+  remove: (id) => request(`/unit-conversions/${id}`, { method: 'DELETE' }),
 };
 
 export const receiptsApi = {
