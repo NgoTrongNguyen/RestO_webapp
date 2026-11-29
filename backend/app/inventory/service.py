@@ -97,10 +97,20 @@ def update_row(
     connection.execute(statement, (*changes.values(), row_id))
 
 
+FIELD_LABELS = {
+    "name": "Tên",
+    "base_unit": "Đơn vị chuẩn",
+    "min_stock_level": "Mức tồn tối thiểu",
+    "is_active": "Trạng thái",
+    "unit": "Đơn vị",
+    "factor": "Hệ số quy đổi",
+}
+
+
 def require_fields(changes: dict[str, Any], *columns: str) -> None:
     for column in columns:
         if column in changes and changes[column] is None:
-            raise invalid(f"Trường {column} không được để trống.")
+            raise invalid(f"{FIELD_LABELS.get(column, column)} không được để trống.")
 
 
 # Nhà cung cấp
