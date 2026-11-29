@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatFactor, toDecimalString, unitConversionsApi } from './api.js';
-import { Field, ListState, useList, useSubmit } from './shared.jsx';
+import { ActiveBadge, Field, ListState, useList, useSubmit } from './shared.jsx';
 
 const EMPTY_FORM = { unit: '', factor: '' };
 
@@ -41,15 +41,9 @@ export default function UnitConversions({ ingredient }) {
     }
   }
 
-  async function remove(conversion) {
-    if (!window.confirm(`Xóa quy đổi 1 ${conversion.unit} = ${formatFactor(conversion.factor)} ${conversion.base_unit}?`)) {
-      return;
-    }
-    const ok = await submit(() => unitConversionsApi.remove(conversion.id));
-    if (ok) {
-      if (editing?.id === conversion.id) resetForm();
-      conversions.reload();
-    }
+  async function toggleActive(conversion) {
+    const ok = await submit(() => unitConversionsApi.update(conversion.id, { is_active: !conversion.is_active }));
+    if (ok) conversions.reload();
   }
 
   const update = (field) => (event) => setForm({ ...form, [field]: event.target.value });
@@ -60,21 +54,24 @@ export default function UnitConversions({ ingredient }) {
         Quy đổi đơn vị: {ingredient.name} <span className="inv-muted">(đơn vị chuẩn: {ingredient.base_unit})</span>
       </h2>
       <p className="inv-muted">
-        Nhập kho bằng đơn vị khác đơn vị chuẩn thì bắt buộc phải có hệ số quy đổi ở đây.
+        Nhập kho bằng đơn vị khác đơn vị chuẩn thì bắt buộc phải có hệ số quy đổi đang dùng ở đây.
       </p>
 
       <ListState list={conversions} empty="Chưa có hệ số quy đổi nào.">
         {(items) => (
           <ul className="inv-conversion-list">
             {items.map((conversion) => (
-              <li key={conversion.id}>
+              <li key={conversion.id} className={conversion.is_active ? '' : 'inv-row--inactive'}>
                 <span className="inv-code">{conversion.code}</span>
                 <span>
                   1 {conversion.unit} = <strong>{formatFactor(conversion.factor)}</strong> {conversion.base_unit}
                 </span>
+                <ActiveBadge active={conversion.is_active} />
                 <span className="inv-actions">
                   <button type="button" onClick={() => startEdit(conversion)}>Sửa</button>
-                  <button type="button" onClick={() => remove(conversion)} disabled={saving}>Xóa</button>
+                  <button type="button" onClick={() => toggleActive(conversion)} disabled={saving}>
+                    {conversion.is_active ? 'Ngừng dùng' : 'Dùng lại'}
+                  </button>
                 </span>
               </li>
             ))}
