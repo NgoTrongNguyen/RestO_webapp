@@ -1,0 +1,197 @@
+/* Kiểu riêng của UC4. Mọi class có tiền tố inv- để không đụng kiểu của phân hệ khác. */
+
+.inv-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-end: 1.25rem;
+}
+
+.inv-tab {
+  border-color: #dedfd6;
+}
+
+.inv-tab--active {
+  border-color: #24614b;
+  background: #24614b;
+  color: #fff;
+}
+
+.inv-tab--active:enabled:hover {
+  background: #1d513e;
+}
+
+.inv-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 52rem) {
+  .inv-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.inv-table-wrap {
+  margin-block-start: 0.85rem;
+  overflow-x: auto;
+}
+
+.inv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.inv-table th,
+.inv-table td {
+  padding: 0.55rem 0.5rem;
+  border-bottom: 1px solid #e8e9e3;
+  text-align: start;
+  vertical-align: middle;
+}
+
+.inv-table th {
+  color: #444c43;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.inv-number {
+  text-align: end !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.inv-row--inactive td {
+  color: #7a8077;
+}
+
+.inv-row--selected td {
+  background: #f6fbf7;
+}
+
+.inv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.inv-actions button {
+  min-height: 2.25rem;
+  padding-inline: 0.65rem;
+  font-size: 0.82rem;
+}
+
+.inv-form {
+  display: grid;
+  gap: 0.85rem;
+  margin-block-start: 0.85rem;
+}
+
+.inv-form--row {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: end;
+}
+
+.inv-field {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+}
+
+.inv-field span {
+  font-weight: 600;
+}
+
+.inv-field small {
+  color: #5d655b;
+}
+
+.inv-field input {
+  min-height: 2.6rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #c9cbc1;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.inv-field input:focus-visible {
+  outline: 2px solid #24614b;
+  outline-offset: 1px;
+}
+
+.inv-field input:disabled {
+  background: #f1f1ec;
+  color: #5d655b;
+}
+
+.inv-primary {
+  background: #24614b;
+  color: #fff;
+}
+
+.inv-primary:enabled:hover {
+  background: #1d513e;
+}
+
+.inv-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.inv-error {
+  margin: 0;
+  color: #872f23;
+  font-size: 0.9rem;
+}
+
+.inv-muted {
+  color: #5d655b;
+  font-size: 0.9rem;
+  font-weight: normal;
+}
+
+.inv-conversions {
+  margin-block-start: 1rem;
+}
+
+.inv-conversion-list {
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inv-conversion-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid #e8e9e3;
+}
+
+.inv-conversion-list .inv-actions {
+  margin-inline-start: auto;
+}
+
+.inv-code {
+  color: #24614b;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
