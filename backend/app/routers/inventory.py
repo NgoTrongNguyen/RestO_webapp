@@ -2,7 +2,7 @@ from collections.abc import Callable
 from typing import Annotated, Any, TypeVar
 
 import psycopg
-from fastapi import APIRouter, Header, HTTPException, Query, status
+from fastapi import APIRouter, Header, HTTPException, Query, Response, status
 from psycopg import errors
 
 from ..database import connect
@@ -45,6 +45,10 @@ def run(operation: Callable[..., T], *args: Any) -> T:
         raise HTTPException(status_code=error.status_code, detail=error.message) from error
     except errors.UniqueViolation as error:
         raise HTTPException(status.HTTP_409_CONFLICT, common.unique_violation_message(error)) from error
+    except errors.ForeignKeyViolation as error:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Dữ liệu đang được dùng hoặc vừa bị thay đổi, hãy tải lại rồi thử lại."
+        ) from error
     except (errors.CheckViolation, errors.NumericValueOutOfRange) as error:
         raise HTTPException(422, "Giá trị không hợp lệ.") from error
     except psycopg.OperationalError as error:
@@ -74,6 +78,13 @@ def update_supplier(supplier_id: int, payload: SupplierUpdate, staff_id: StaffId
     return run(service.update_supplier, supplier_id, payload, staff_id)
 
 
+@router.delete("/suppliers/{supplier_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_supplier(supplier_id: int, staff_id: StaffId = None) -> Response:
+    """Chỉ xóa được NCC chưa có trong phiếu nhập nào (coi là nhập nhầm). Đã dùng thì trả 409."""
+    run(service.delete_supplier, supplier_id, staff_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 # Nguyên liệu
 
 
@@ -97,7 +108,14 @@ def update_ingredient(ingredient_id: int, payload: IngredientUpdate, staff_id: S
     return run(service.update_ingredient, ingredient_id, payload, staff_id)
 
 
-# Hệ số quy đổi đơn vị. Không xóa; ngừng dùng bằng PATCH is_active=false.
+@router.delete("/ingredients/{ingredient_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_ingredient(ingredient_id: int, staff_id: StaffId = None) -> Response:
+    """Chỉ xóa được nguyên liệu chưa có trong phiếu nhập nào (kèm các hệ số quy đổi của nó)."""
+    run(service.delete_ingredient, ingredient_id, staff_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# Hệ số quy đổi đơn vị. Chưa dùng trong phiếu thì xóa được; đã dùng thì chỉ ngừng dùng.
 
 
 @router.get("/unit-conversions")
@@ -122,6 +140,12 @@ def update_unit_conversion(
     conversion_id: int, payload: UnitConversionUpdate, staff_id: StaffId = None
 ) -> UnitConversion:
     return run(service.update_unit_conversion, conversion_id, payload, staff_id)
+
+
+@router.delete("/unit-conversions/{conversion_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_unit_conversion(conversion_id: int, staff_id: StaffId = None) -> Response:
+    run(service.delete_unit_conversion, conversion_id, staff_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # Phiếu nhập. Không xóa; phiếu nhập sai thì sửa (kèm lý do) hoặc hủy (kèm lý do).

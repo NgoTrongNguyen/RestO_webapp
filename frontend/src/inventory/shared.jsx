@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
 /** Hộp thoại dạng modal (thẻ <dialog> của trình duyệt): Esc hoặc nút × để đóng. */
-export function Dialog({ title, onClose, children, footer }) {
+export function Dialog({ title, onClose, children, footer, size = 'large' }) {
   const ref = useRef(null);
   const headingId = useId();
 
@@ -16,7 +16,7 @@ export function Dialog({ title, onClose, children, footer }) {
   return (
     <dialog
       ref={ref}
-      className="inv-dialog"
+      className={`inv-dialog inv-dialog--${size}`}
       aria-labelledby={headingId}
       onCancel={(event) => {
         event.preventDefault();
@@ -85,6 +85,16 @@ export function Field({ label, hint, multiline = false, ...inputProps }) {
       {multiline ? <textarea rows={2} {...inputProps} /> : <input {...inputProps} />}
       {hint && <small>{hint}</small>}
     </label>
+  );
+}
+
+/** Giải thích vì sao có dòng có nút Xóa, có dòng không. */
+export function UsageNote() {
+  return (
+    <p className="inv-muted inv-toolbar-note">
+      Mục chưa có trong phiếu nhập nào thì xóa được (coi là nhập nhầm). Mục đã có trong phiếu nhập thì
+      không xóa được, chỉ ngừng dùng, và mọi lần sửa đều được ghi lại.
+    </p>
   );
 }
 

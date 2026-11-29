@@ -334,6 +334,9 @@ def update_receipt(
         updates["supplier_id"] = supplier["id"]
         before["supplier"] = label(current["supplier_name"], current["supplier_code"])
         after["supplier"] = label(supplier["name"], supplier["code"])
+        # Giữ mã số để biết NCC cũ đã từng xuất hiện trên phiếu (khi đó không xóa NCC đó được).
+        before["supplier_id"] = receipt["supplier_id"]
+        after["supplier_id"] = supplier["id"]
     if "note" in changes:
         note = blank_to_none(changes["note"])
         if note != receipt["note"]:

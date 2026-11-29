@@ -37,6 +37,7 @@ class Supplier(BaseModel):
     phone: str | None
     address: str | None
     is_active: bool
+    in_use: bool
     created_at: datetime
     updated_at: datetime
 
@@ -65,6 +66,7 @@ class Ingredient(BaseModel):
     min_stock_level: Decimal
     current_stock: Decimal
     is_active: bool
+    in_use: bool
     created_at: datetime
     updated_at: datetime
 
@@ -91,6 +93,7 @@ class UnitConversion(BaseModel):
     unit: str
     factor: Decimal
     is_active: bool
+    in_use: bool
     created_at: datetime
     updated_at: datetime
 
