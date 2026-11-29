@@ -1,4 +1,46 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+
+/** Hộp thoại dạng modal (thẻ <dialog> của trình duyệt): Esc hoặc nút × để đóng. */
+export function Dialog({ title, onClose, children, footer }) {
+  const ref = useRef(null);
+  const headingId = useId();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="inv-dialog"
+      aria-labelledby={headingId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <div className="inv-dialog-header">
+        <h2 id={headingId}>{title}</h2>
+        <button type="button" className="inv-icon-button" onClick={onClose} aria-label="Đóng">×</button>
+      </div>
+      <div className="inv-dialog-body">{children}</div>
+      {footer && <div className="inv-dialog-footer">{footer}</div>}
+    </dialog>
+  );
+}
+
+export function SelectField({ label, children, ...selectProps }) {
+  return (
+    <label className="inv-field">
+      <span>{label}</span>
+      <select {...selectProps}>{children}</select>
+    </label>
+  );
+}
 
 /** Tải một danh sách và cho phép tải lại sau khi thêm hoặc sửa. */
 export function useList(loader, key) {
@@ -36,11 +78,11 @@ export function ListState({ list, empty, children }) {
   return children(list.items);
 }
 
-export function Field({ label, hint, ...inputProps }) {
+export function Field({ label, hint, multiline = false, ...inputProps }) {
   return (
     <label className="inv-field">
       <span>{label}</span>
-      <input {...inputProps} />
+      {multiline ? <textarea rows={2} {...inputProps} /> : <input {...inputProps} />}
       {hint && <small>{hint}</small>}
     </label>
   );

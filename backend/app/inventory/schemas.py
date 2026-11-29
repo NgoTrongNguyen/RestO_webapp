@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -79,6 +79,7 @@ class UnitConversionCreate(InputModel):
 class UnitConversionUpdate(InputModel):
     unit: Unit | None = None
     factor: Factor | None = None
+    is_active: bool | None = None
 
 
 class UnitConversion(BaseModel):
@@ -89,5 +90,133 @@ class UnitConversion(BaseModel):
     base_unit: str
     unit: str
     factor: Decimal
+    is_active: bool
     created_at: datetime
     updated_at: datetime
+
+
+# Phiếu nhập và lô hàng
+
+PositiveQuantity = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=3, allow_inf_nan=False)]
+Money = Annotated[Decimal, Field(gt=0, max_digits=14, decimal_places=2, allow_inf_nan=False)]
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class ReceiptLineInput(InputModel):
+    ingredient_id: int
+    unit: Unit
+    quantity: PositiveQuantity
+    amount: Money
+    manufacture_date: date
+    expiry_date: date
+
+
+class ReceiptCreate(InputModel):
+    supplier_id: int
+    note: OptionalText = None
+    lines: Annotated[list[ReceiptLineInput], Field(min_length=1, max_length=100)]
+
+
+class ReceiptUpdate(InputModel):
+    """Sửa phần đầu phiếu. Bắt buộc ghi lý do."""
+
+    supplier_id: int | None = None
+    note: OptionalText = None
+    reason: Reason
+
+
+class ReceiptLineUpdate(InputModel):
+    """Sửa một dòng phiếu và lô của nó. Bắt buộc ghi lý do."""
+
+    ingredient_id: int | None = None
+    unit: Unit | None = None
+    quantity: PositiveQuantity | None = None
+    amount: Money | None = None
+    manufacture_date: date | None = None
+    expiry_date: date | None = None
+    reason: Reason
+
+
+class ReceiptCancel(InputModel):
+    reason: Reason
+
+
+class ReceiptLine(BaseModel):
+    id: int
+    code: str
+    line_no: int
+    ingredient_id: int
+    ingredient_code: str
+    ingredient_name: str
+    base_unit: str
+    input_unit: str
+    input_quantity: Decimal
+    conversion_factor: Decimal
+    quantity: Decimal
+    line_amount: Decimal
+    manufacture_date: date
+    expiry_date: date
+    batch_id: int
+    batch_code: str
+    batch_status: str
+    initial_quantity: Decimal
+    remaining_quantity: Decimal
+    quantity_editable: bool
+
+
+class ReceiptSummary(BaseModel):
+    id: int
+    code: str
+    supplier_id: int
+    supplier_code: str
+    supplier_name: str
+    received_at: datetime
+    total_amount: Decimal
+    status: str
+    note: str | None
+    created_by_staff_id: int | None
+    line_count: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class Receipt(ReceiptSummary):
+    cancellable: bool
+    lines: list[ReceiptLine]
+
+
+class StockBatch(BaseModel):
+    batch_id: int
+    batch_code: str
+    status: str
+    received_at: datetime
+    ingredient_id: int
+    ingredient_code: str
+    ingredient_name: str
+    base_unit: str
+    initial_quantity: Decimal
+    remaining_quantity: Decimal
+    remaining_value: Decimal
+    line_amount: Decimal
+    manufacture_date: date
+    expiry_date: date
+    days_to_expiry: int
+    supplier_id: int
+    supplier_code: str
+    supplier_name: str
+    receipt_id: int
+    receipt_code: str
+    receipt_detail_id: int
+
+
+class ChangeLog(BaseModel):
+    id: int
+    code: str
+    entity_type: str
+    entity_id: int
+    entity_code: str | None
+    action: str
+    changes: dict[str, Any]
+    reason: str | None
+    staff_id: int | None
+    occurred_at: datetime

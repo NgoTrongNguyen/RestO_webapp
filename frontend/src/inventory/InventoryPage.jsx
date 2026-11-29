@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import IngredientsPanel from './IngredientsPanel.jsx';
+import ReceiptsPanel from './ReceiptsPanel.jsx';
+import StockPanel from './StockPanel.jsx';
 import SuppliersPanel from './SuppliersPanel.jsx';
 import './inventory.css';
 
 const TABS = [
+  { id: 'stock', label: 'Tồn kho', Panel: StockPanel },
+  { id: 'receipts', label: 'Phiếu nhập', Panel: ReceiptsPanel },
   { id: 'ingredients', label: 'Nguyên liệu', Panel: IngredientsPanel },
   { id: 'suppliers', label: 'Nhà cung cấp', Panel: SuppliersPanel },
 ];
