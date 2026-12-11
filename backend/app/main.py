@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from .routers import health, modules
+from .routers import finance, health, modules
 
 app = FastAPI(
     title="RestO API",
@@ -11,3 +11,4 @@ app = FastAPI(
 )
 app.include_router(health.router, prefix="/api")
 app.include_router(modules.router, prefix="/api")
+app.include_router(finance.router, prefix="/api")
