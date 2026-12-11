@@ -1,13 +1,13 @@
-"""NhanVien và QuanLy. Hiện để rỗng, thuộc tính sẽ do phân hệ Staff (UC3) bổ sung."""
-from .placeholders import HoaDon
-from .schemas import BoLoc, BaoCaoTaiChinh
+"""Temporary staff models for finance reports."""
+
+from .placeholders import Invoice
+from .schemas import FinancialReport, ReportFilters
 
 
-class NhanVien():
-    """de tam"""
+class Employee:
+    """Placeholder for the staff module."""
 
 
-class QuanLy(NhanVien):
-
-    def xem_bao_cao(self, bo_loc: BoLoc, cac_hoa_don: list[HoaDon]) -> BaoCaoTaiChinh:
-        return bo_loc.tao_bao_cao(cac_hoa_don)
+class Manager(Employee):
+    def view_report(self, filters: ReportFilters, invoices: list[Invoice]) -> FinancialReport:
+        return filters.create_report(invoices)

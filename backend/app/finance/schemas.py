@@ -1,52 +1,54 @@
+from collections import Counter
 from datetime import date, timedelta, timezone
 from decimal import Decimal
-from collections import Counter
+from typing import Literal, Self
 
 from pydantic import BaseModel, Field, computed_field, model_validator
 
-from .enums import CaLam
-from .placeholders import HoaDon, MonAn
+from .enums import WorkShift
+from .placeholders import Invoice, MenuItem
 
-MUI_GIO_VN = timezone(timedelta(hours=7))
+VIETNAM_TIMEZONE = timezone(timedelta(hours=7))
 
-class BoLoc(BaseModel):
+
+class ReportFilters(BaseModel):
     ngay_bat_dau: date
     ngay_ket_thuc: date
-    ca_lam: CaLam = CaLam.CA_NGAY
+    ca_lam: WorkShift = WorkShift.ALL_DAY
     so_khach_min: int = Field(0, ge=0)
     so_khach_max: int | None = Field(None, ge=0)
     gia_hoa_don_min: int = Field(0, ge=0)
     gia_hoa_don_max: int | None = Field(None, ge=0)
 
-    def phu_hop(self, hoa_don: HoaDon) -> bool:
-        ngay = hoa_don.thoi_gian_tt.astimezone(MUI_GIO_VN).date()
-        if not self.ngay_bat_dau <= ngay <= self.ngay_ket_thuc:
+    def matches(self, invoice: Invoice) -> bool:
+        local_date = invoice.thoi_gian_tt.astimezone(VIETNAM_TIMEZONE).date()
+        if not self.ngay_bat_dau <= local_date <= self.ngay_ket_thuc:
             return False
-        if self.ca_lam != CaLam.CA_NGAY and hoa_don.ca_lam != self.ca_lam:
+        if self.ca_lam != WorkShift.ALL_DAY and invoice.ca_lam != self.ca_lam:
             return False
-        if hoa_don.so_khach < self.so_khach_min:
+        if invoice.so_khach < self.so_khach_min:
             return False
-        if self.so_khach_max is not None and hoa_don.so_khach > self.so_khach_max:
+        if self.so_khach_max is not None and invoice.so_khach > self.so_khach_max:
             return False
-        if hoa_don.doanh_thu < self.gia_hoa_don_min:
+        if invoice.doanh_thu < self.gia_hoa_don_min:
             return False
-        if self.gia_hoa_don_max is not None and hoa_don.doanh_thu > self.gia_hoa_don_max:
+        if self.gia_hoa_don_max is not None and invoice.doanh_thu > self.gia_hoa_don_max:
             return False
         return True
 
-    def tao_bao_cao(self, cac_hoa_don: list) -> "BaoCaoTaiChinh":
-        da_chon = [hd for hd in cac_hoa_don if self.phu_hop(hd)]
-        return BaoCaoTaiChinh(
+    def create_report(self, invoices: list[Invoice]) -> "FinancialReport":
+        matched_invoices = [invoice for invoice in invoices if self.matches(invoice)]
+        best_seller = best_selling_item(matched_invoices)
+        return FinancialReport(
             bo_loc=self,
-            doanh_thu = sum((hd.doanh_thu for hd in da_chon), Decimal(0)),
-            chi_phi = sum((hd.chi_phi for hd in da_chon), Decimal(0)),
-            tong_hoa_don = len(da_chon),
-            lua_chon_nhieu_nhat = mon_ban_nhieu_nhat(da_chon).name if mon_ban_nhieu_nhat(da_chon) else None
+            doanh_thu=sum((invoice.doanh_thu for invoice in matched_invoices), Decimal(0)),
+            chi_phi=sum((invoice.chi_phi for invoice in matched_invoices), Decimal(0)),
+            tong_hoa_don=len(matched_invoices),
+            lua_chon_nhieu_nhat=best_seller.name if best_seller else None,
         )
 
-
     @model_validator(mode="after")
-    def check_ranges(self):
+    def check_ranges(self) -> Self:
         if self.ngay_bat_dau > self.ngay_ket_thuc:
             raise ValueError("ngay bat dau khong duoc lon hon ngay ket thuc")
         if self.so_khach_max is not None and self.so_khach_min > self.so_khach_max:
@@ -54,10 +56,10 @@ class BoLoc(BaseModel):
         if self.gia_hoa_don_max is not None and self.gia_hoa_don_min > self.gia_hoa_don_max:
             raise ValueError("gia tri nho nhat cua hoa don khong the lon hon gia tri lon nhat")
         return self
-    
 
-class BaoCaoTaiChinh(BaseModel):
-    bo_loc: BoLoc
+
+class FinancialReport(BaseModel):
+    bo_loc: ReportFilters
     doanh_thu: Decimal
     chi_phi: Decimal
     tong_hoa_don: int = Field(ge=0)
@@ -68,15 +70,20 @@ class BaoCaoTaiChinh(BaseModel):
     def loi_nhuan(self) -> Decimal:
         return self.doanh_thu - self.chi_phi
 
-def mon_ban_nhieu_nhat(cac_hoa_don: list[HoaDon]) -> MonAn | None:
-    """Món có tổng số lượng bán nhiều nhất. Hòa thì lấy món xuất hiện trước."""
-    so_luong_theo_ma: Counter[int] = Counter()
-    mon_theo_ma: dict[int, MonAn] = {}
-    for hd in cac_hoa_don:
-        for dong in hd.dong_hoa_don:
-            mon_theo_ma.setdefault(dong.item.id, dong.item)
-            so_luong_theo_ma[dong.item.id] += dong.so_luong
-    if not so_luong_theo_ma:
+
+class SampleFinancialReport(FinancialReport):
+    data_source: Literal["sample"] = "sample"
+
+
+def best_selling_item(invoices: list[Invoice]) -> MenuItem | None:
+    """Return the highest-selling item, with ties in first-seen order."""
+    quantity_by_id: Counter[int] = Counter()
+    items_by_id: dict[int, MenuItem] = {}
+    for invoice in invoices:
+        for line in invoice.dong_hoa_don:
+            items_by_id.setdefault(line.item.id, line.item)
+            quantity_by_id[line.item.id] += line.so_luong
+    if not quantity_by_id:
         return None
-    ma_nhieu_nhat, _ = so_luong_theo_ma.most_common(1)[0]
-    return mon_theo_ma[ma_nhieu_nhat]
+    item_id, _ = quantity_by_id.most_common(1)[0]
+    return items_by_id[item_id]

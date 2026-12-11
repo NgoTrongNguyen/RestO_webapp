@@ -2,15 +2,18 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from ..finance.manager import QuanLy
-from ..finance.sample_data import hoa_don_mau
-from ..finance.schemas import BaoCaoTaiChinh, BoLoc
+from ..finance.manager import Manager
+from ..finance.sample_data import sample_invoices
+from ..finance.schemas import ReportFilters, SampleFinancialReport
 
 router = APIRouter(prefix="/finance", tags=["finance"])
 
 
-@router.get("/report")
-def xem_bao_cao(bo_loc: Annotated[BoLoc, Query()]) -> BaoCaoTaiChinh:
-    # TẠM: dùng dữ liệu mẫu. Thay bằng hóa đơn đọc từ cơ sở dữ liệu khi có bảng hóa đơn.
-    # TẠM: chưa kiểm tra đăng nhập, chờ phân hệ tài khoản.
-    return QuanLy().xem_bao_cao(bo_loc, hoa_don_mau())
+@router.get(
+    "/report",
+    summary="Xem báo cáo tài chính mẫu",
+    description="Tổng hợp hóa đơn mẫu để phát triển và thử nghiệm bộ lọc.",
+)
+def get_report(filters: Annotated[ReportFilters, Query()]) -> SampleFinancialReport:
+    report = Manager().view_report(filters, sample_invoices())
+    return SampleFinancialReport.model_validate(report, from_attributes=True)
