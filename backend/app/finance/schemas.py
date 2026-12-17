@@ -1,12 +1,12 @@
 from collections import Counter
-from datetime import date, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Literal, Self
 
 from pydantic import BaseModel, Field, computed_field, model_validator
 
 from .enums import WorkShift
-from .placeholders import Invoice, MenuItem
+from .placeholders import Invoice, InvoiceLine, MenuItem
 
 VIETNAM_TIMEZONE = timezone(timedelta(hours=7))
 
@@ -37,7 +37,10 @@ class ReportFilters(BaseModel):
         return True
 
     def create_report(self, invoices: list[Invoice]) -> "FinancialReport":
-        matched_invoices = [invoice for invoice in invoices if self.matches(invoice)]
+        matched_invoices = sorted(
+            (invoice for invoice in invoices if self.matches(invoice)),
+            key=lambda invoice: invoice.thoi_gian_tt,
+        )
         best_seller = best_selling_item(matched_invoices)
         return FinancialReport(
             bo_loc=self,
@@ -45,6 +48,10 @@ class ReportFilters(BaseModel):
             chi_phi=sum((invoice.chi_phi for invoice in matched_invoices), Decimal(0)),
             tong_hoa_don=len(matched_invoices),
             lua_chon_nhieu_nhat=best_seller.name if best_seller else None,
+            hoa_don=[
+                InvoiceReportItem.model_validate(invoice, from_attributes=True)
+                for invoice in matched_invoices
+            ],
         )
 
     @model_validator(mode="after")
@@ -58,12 +65,28 @@ class ReportFilters(BaseModel):
         return self
 
 
+class InvoiceReportItem(BaseModel):
+    id: int
+    thoi_gian_tt: datetime
+    ca_lam: WorkShift
+    so_khach: int = Field(gt=0)
+    doanh_thu: Decimal = Field(ge=0)
+    chi_phi: Decimal = Field(ge=0)
+    dong_hoa_don: list[InvoiceLine] = Field(default_factory=list)
+
+    @computed_field
+    @property
+    def loi_nhuan(self) -> Decimal:
+        return self.doanh_thu - self.chi_phi
+
+
 class FinancialReport(BaseModel):
     bo_loc: ReportFilters
     doanh_thu: Decimal
     chi_phi: Decimal
     tong_hoa_don: int = Field(ge=0)
     lua_chon_nhieu_nhat: str | None = None
+    hoa_don: list[InvoiceReportItem] = Field(default_factory=list)
 
     @computed_field
     @property
