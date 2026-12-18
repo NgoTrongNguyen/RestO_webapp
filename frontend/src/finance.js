@@ -1,18 +1,18 @@
 export const WORK_SHIFTS = [
-  { value: 'ca_ngay', label: 'Cả ngày' },
-  { value: 'buoi_sang', label: 'Buổi sáng' },
-  { value: 'buoi_chieu', label: 'Buổi chiều' },
-  { value: 'buoi_toi', label: 'Buổi tối' },
+  { value: 'all_day', label: 'Cả ngày' },
+  { value: 'morning', label: 'Buổi sáng' },
+  { value: 'afternoon', label: 'Buổi chiều' },
+  { value: 'evening', label: 'Buổi tối' },
 ];
 
 export const DEFAULT_FINANCE_FILTERS = {
-  ngay_bat_dau: '2026-11-01',
-  ngay_ket_thuc: '2026-11-30',
-  ca_lam: 'ca_ngay',
-  so_khach_min: '0',
-  so_khach_max: '',
-  gia_hoa_don_min: '0',
-  gia_hoa_don_max: '',
+  start_date: '2026-11-01',
+  end_date: '2026-11-30',
+  work_shift: 'all_day',
+  min_guests: '0',
+  max_guests: '',
+  min_invoice_amount: '0',
+  max_invoice_amount: '',
 };
 
 function extractErrorMessage(payload) {
@@ -32,17 +32,20 @@ function extractErrorMessage(payload) {
 
 export async function getFinanceReport(filters, signal) {
   const params = new URLSearchParams();
-  params.set('ngay_bat_dau', filters.ngay_bat_dau);
-  params.set('ngay_ket_thuc', filters.ngay_ket_thuc);
-  params.set('ca_lam', filters.ca_lam || 'ca_ngay');
-  params.set('so_khach_min', filters.so_khach_min === '' ? '0' : String(filters.so_khach_min));
-  params.set('gia_hoa_don_min', filters.gia_hoa_don_min === '' ? '0' : String(filters.gia_hoa_don_min));
+  params.set('start_date', filters.start_date);
+  params.set('end_date', filters.end_date);
+  params.set('work_shift', filters.work_shift || 'all_day');
+  params.set('min_guests', filters.min_guests === '' ? '0' : String(filters.min_guests));
+  params.set(
+    'min_invoice_amount',
+    filters.min_invoice_amount === '' ? '0' : String(filters.min_invoice_amount),
+  );
 
-  if (filters.so_khach_max !== '' && filters.so_khach_max != null) {
-    params.set('so_khach_max', String(filters.so_khach_max));
+  if (filters.max_guests !== '' && filters.max_guests != null) {
+    params.set('max_guests', String(filters.max_guests));
   }
-  if (filters.gia_hoa_don_max !== '' && filters.gia_hoa_don_max != null) {
-    params.set('gia_hoa_don_max', String(filters.gia_hoa_don_max));
+  if (filters.max_invoice_amount !== '' && filters.max_invoice_amount != null) {
+    params.set('max_invoice_amount', String(filters.max_invoice_amount));
   }
 
   const fetchSignal = signal
@@ -51,7 +54,6 @@ export async function getFinanceReport(filters, signal) {
 
   const response = await fetch(`/api/finance/report?${params.toString()}`, {
     cache: 'no-store',
-    credentials: 'same-origin',
     signal: fetchSignal,
   });
 
