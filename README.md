@@ -33,6 +33,29 @@ Trang chủ dẫn đến bảy phân hệ theo đặc tả RESTO. `GET /api/modu
 | UC6 | Phân tích tài chính | `/modules/finance` |
 | UC7 | Tài khoản và phân quyền | `/modules/accounts` |
 
+## Thực đơn và danh mục (UC1)
+
+Phân hệ Thực đơn cho phép người quản lý thêm, đổi tên và xóa danh mục; thêm, sửa, xóa món ăn cùng giá bán, mô tả, hình ảnh và trạng thái phục vụ. Nhân viên có thể đổi nhanh trạng thái món sang Hết hàng hoặc Tạm ngừng mà không cần sửa toàn bộ thông tin.
+
+Quy tắc nghiệp vụ:
+
+- Tên món không trùng trong cùng một danh mục; giá bán phải lớn hơn 0.
+- Chỉ xóa được danh mục không còn món ăn.
+- Không xóa món đang nằm trong đơn chưa thanh toán; hệ thống gợi ý chuyển món sang trạng thái Tạm ngừng hoặc Hết hàng. Khi phân hệ Đơn hàng (UC2) chưa được hợp nhất, ràng buộc này được bỏ qua một cách an toàn.
+
+Quyền truy cập: `menu:read` cho mọi vai trò, `menu:write` cho Admin và Quản lý, `menu:status` cho Admin, Quản lý và Quản lý kho. API nằm dưới `/api/menu` và được ghi tài liệu tại `/api/docs`:
+
+| Phương thức | Đường dẫn | Mô tả |
+| --- | --- | --- |
+| GET | `/api/menu` | Danh mục kèm danh sách món |
+| POST | `/api/menu/categories` | Tạo danh mục |
+| PUT | `/api/menu/categories/{id}` | Đổi tên danh mục |
+| DELETE | `/api/menu/categories/{id}` | Xóa danh mục trống |
+| POST | `/api/menu/items` | Thêm món |
+| PUT | `/api/menu/items/{id}` | Sửa món |
+| PATCH | `/api/menu/items/{id}/status` | Đổi nhanh trạng thái món |
+| DELETE | `/api/menu/items/{id}` | Xóa món |
+
 ## Đăng nhập và phân quyền
 
 Sau khi khởi động ứng dụng, tạo tài khoản quản trị đầu tiên bằng lệnh sau. Lệnh hỏi mật khẩu trong terminal nên không cần lưu mật khẩu trong mã nguồn hoặc đặt trên dòng lệnh.
@@ -69,7 +92,7 @@ Một số điểm cần biết khi tích hợp với các phân hệ khác:
 
 - `frontend/src/` chứa giao diện React. Sửa mã ở đây để Vite cập nhật trang.
 - `backend/app/routers/` chứa các router FastAPI. Đăng ký router nghiệp vụ mới trong `backend/app/main.py`. Uvicorn tự nạp lại khi mã Python thay đổi.
-- `backend/migrations/` chứa các migration SQL. Backend chạy migration theo thứ tự tên tệp khi khởi động và ghi lịch sử vào `schema_migrations`. Migration đầu tiên tạo hai bảng `menu_categories` và `menu_items`.
+- `backend/migrations/` chứa các migration SQL. Backend chạy migration theo thứ tự tên tệp khi khởi động và ghi lịch sử vào `schema_migrations`. Migration đầu tiên tạo hai bảng `menu_categories` và `menu_items`; migration `007_menu_management.sql` bổ sung mô tả, thời gian cập nhật và quy tắc trùng tên món theo danh mục.
 - `compose.yaml` cấu hình giao diện, API, PostgreSQL và Mailpit. Dữ liệu PostgreSQL nằm trong volume `postgres_data` và được giữ lại khi dừng dự án bằng lệnh bên dưới.
 
 Để thay đổi cấu trúc dữ liệu, thêm tệp SQL đánh số tiếp theo, ví dụ `002_dining_tables.sql`, rồi chạy lại `docker compose up --build --wait`. Tên lớp và mã nguồn dùng tiếng Anh theo quy ước của dự án.
