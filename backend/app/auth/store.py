@@ -8,12 +8,14 @@ from ..database import connect
 from .security import SESSION_COOKIE, cookie_token, token_hash
 
 STAFF_ROLES = frozenset({"waiter", "cashier", "inventory_manager"})
+ORDER_SUPERVISION = {"orders:write", "orders:manage", "orders:approve_cancel"}
+MENU_MANAGEMENT = {"menu:write", "menu:status", "menu:read"}
 PERMISSIONS = {
-    "admin": {"accounts:manage", "staff:manage", "audit:read", "finance:read"},
-    "manager": {"staff:manage", "finance:read"},
-    "waiter": {"orders:write"},
-    "cashier": {"billing:write"},
-    "inventory_manager": {"inventory:write"},
+    "admin": {"accounts:manage", "staff:manage", "audit:read", "finance:read"} | MENU_MANAGEMENT | ORDER_SUPERVISION,
+    "manager": {"staff:manage", "finance:read"} | MENU_MANAGEMENT | ORDER_SUPERVISION,
+    "waiter": {"orders:write", "menu:read"},
+    "cashier": {"billing:write", "menu:read"},
+    "inventory_manager": {"inventory:write", "menu:read", "menu:status"},
     "customer": {"menu:read"},
 }
 ACCOUNT_FIELDS = "id, username, email, roles, status, created_at"
