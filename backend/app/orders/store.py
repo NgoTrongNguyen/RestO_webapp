@@ -206,7 +206,7 @@ def get_order(connection, order_id: int) -> dict:
 def add_item(connection, order_id: int, payload) -> None:
     _lock_order(connection, order_id)
     menu_item = connection.execute(
-        "SELECT id, name, price, status FROM menu_items WHERE id = %s", (payload.menu_item_id,),
+        "SELECT id, name, price, status FROM menu_items WHERE id = %s FOR SHARE", (payload.menu_item_id,),
     ).fetchone()
     if menu_item is None:
         raise HTTPException(404, "Không tìm thấy món trong thực đơn.")
@@ -225,6 +225,14 @@ def add_item(connection, order_id: int, payload) -> None:
 def send_to_kitchen(connection, order_id: int) -> None:
     """Gửi các món mới (nháp) xuống bếp. Món đã gửi trước đó không bị gửi lại."""
     _lock_order(connection, order_id)
+    connection.execute(
+        """
+        SELECT id FROM menu_items WHERE id IN (
+            SELECT menu_item_id FROM order_items WHERE order_id = %s AND status = 'draft'
+        ) ORDER BY id FOR SHARE
+        """,
+        (order_id,),
+    )
     drafts = connection.execute(
         """
         SELECT i.id, i.name, m.status AS menu_status
@@ -315,6 +323,8 @@ def merge_order(connection, order_id: int, target_table_id: int) -> int:
     if target["id"] == order_id:
         raise HTTPException(409, "Không thể gộp đơn vào chính nó.")
     locked = {oid: _lock_order(connection, oid) for oid in sorted((order_id, target["id"]))}
+    if locked[target["id"]]["table_id"] != target_table_id:
+        raise HTTPException(409, "Đơn ở bàn đích vừa thay đổi. Hãy tải lại.")
     connection.execute("UPDATE order_items SET order_id = %s WHERE order_id = %s", (target["id"], order_id))
     connection.execute("UPDATE orders SET status = 'merged', closed_at = now() WHERE id = %s", (order_id,))
     connection.execute(

@@ -35,13 +35,13 @@ Trang chủ dẫn đến bảy phân hệ theo đặc tả RESTO. `GET /api/modu
 
 ## Thực đơn và danh mục (UC1)
 
-Phân hệ Thực đơn cho phép người quản lý thêm, đổi tên và xóa danh mục; thêm, sửa, xóa món ăn cùng giá bán, mô tả, hình ảnh và trạng thái phục vụ. Nhân viên có thể đổi nhanh trạng thái món sang Hết hàng hoặc Tạm ngừng mà không cần sửa toàn bộ thông tin.
+Phân hệ Thực đơn cho phép người quản lý thêm, đổi tên và xóa danh mục; thêm, sửa, xóa món ăn cùng giá bán, mô tả, hình ảnh và trạng thái phục vụ. Quản lý kho cũng có thể đổi nhanh trạng thái món sang Hết hàng hoặc Tạm ngừng.
 
 Quy tắc nghiệp vụ:
 
 - Tên món không trùng trong cùng một danh mục; giá bán phải lớn hơn 0.
 - Chỉ xóa được danh mục không còn món ăn.
-- Không xóa món đang nằm trong đơn chưa thanh toán; hệ thống gợi ý chuyển món sang trạng thái Tạm ngừng hoặc Hết hàng. Khi phân hệ Đơn hàng (UC2) chưa được hợp nhất, ràng buộc này được bỏ qua một cách an toàn.
+- Hệ thống chặn xóa món đang nằm trong đơn chưa thanh toán và gợi ý chuyển món sang trạng thái Tạm ngừng hoặc Hết hàng.
 
 Quyền truy cập: `menu:read` cho mọi vai trò, `menu:write` cho Admin và Quản lý, `menu:status` cho Admin, Quản lý và Quản lý kho. API nằm dưới `/api/menu` và được ghi tài liệu tại `/api/docs`:
 
@@ -81,7 +81,7 @@ Trạng thái bàn: `available` (Trống), `occupied` (Đang phục vụ), `rese
 
 Một số điểm cần biết khi tích hợp với các phân hệ khác:
 
-- Thực đơn lấy từ bảng `menu_items` của UC1. Chỉ món `available` mới gọi được. UC1 chưa có API nên cần thêm dữ liệu thử bằng SQL, ví dụ: `INSERT INTO menu_categories (name) VALUES ('Món chính');` rồi `INSERT INTO menu_items (category_id, name, price) SELECT id, 'Phở bò', 50000 FROM menu_categories WHERE name = 'Món chính';` qua `docker compose exec db psql -U resto -d resto`.
+- Thực đơn lấy từ bảng `menu_items` của UC1. Chỉ món `available` mới gọi được. Tạo danh mục và món thử tại `/modules/menu` trước khi gọi món.
 - Tên món và đơn giá được chụp lại vào `order_items` lúc gọi, nên đơn cũ không đổi khi menu thay đổi.
 - Kiểm tra nguyên liệu (UC4) chưa được nối. Hiện chỉ chặn món có trạng thái `sold_out` hoặc `paused`.
 - `POST /api/orders/{id}/close` kết thúc đơn và chuyển bàn sang chờ dọn. UC5 sẽ gọi bước này sau khi thanh toán.
@@ -95,7 +95,9 @@ Một số điểm cần biết khi tích hợp với các phân hệ khác:
 - `backend/migrations/` chứa các migration SQL. Backend chạy migration theo thứ tự tên tệp khi khởi động và ghi lịch sử vào `schema_migrations`. Migration đầu tiên tạo hai bảng `menu_categories` và `menu_items`; migration `007_menu_management.sql` bổ sung mô tả, thời gian cập nhật và quy tắc trùng tên món theo danh mục.
 - `compose.yaml` cấu hình giao diện, API, PostgreSQL và Mailpit. Dữ liệu PostgreSQL nằm trong volume `postgres_data` và được giữ lại khi dừng dự án bằng lệnh bên dưới.
 
-Để thay đổi cấu trúc dữ liệu, thêm tệp SQL đánh số tiếp theo, ví dụ `002_dining_tables.sql`, rồi chạy lại `docker compose up --build --wait`. Tên lớp và mã nguồn dùng tiếng Anh theo quy ước của dự án.
+Để thay đổi cấu trúc dữ liệu, thêm tệp SQL đánh số tiếp theo, ví dụ `008_next_migration.sql`, rồi chạy lại `docker compose up --build --wait`. Tên lớp và mã nguồn dùng tiếng Anh theo quy ước của dự án.
+
+API `/api/finance/report` hỗ trợ bộ tham số tiếng Anh mới (`start_date`, `end_date`, `work_shift`) và bộ tham số tiếng Việt đã phát hành. Phản hồi tương ứng với bộ tên tham số mà client sử dụng.
 
 Các cổng mặc định và tài khoản phát triển local có trong `.env.example`. Tạo `.env` từ tệp mẫu nếu cần thay đổi cấu hình. Các biến `POSTGRES_DB`, `POSTGRES_USER` và `POSTGRES_PASSWORD` khởi tạo cơ sở dữ liệu trên volume mới. Khi volume đã có dữ liệu, hãy cập nhật tài khoản trong PostgreSQL trước khi đổi cấu hình kết nối.
 
