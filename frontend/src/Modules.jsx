@@ -80,19 +80,16 @@ function ModuleDetails({ module }) {
       <p className="module-code">{module.code}</p>
       <h1>{module.title}</h1>
       <p className="module-summary">{module.summary}</p>
-      {module.slug === 'finance' ? (
-        <FinancePanel />
-      ) : (
-        <section className="panel module-scope" aria-labelledby="scope-heading">
-          <div className="panel-header">
-            <h2 id="scope-heading">Phạm vi dự kiến</h2>
-            <span className="status">Đang phát triển</span>
-          </div>
-          <ul className="workflows">
-            {module.workflows.map((workflow) => <li key={workflow}>{workflow}</li>)}
-          </ul>
-        </section>
-      )}
+      <section className="panel module-scope" aria-labelledby="scope-heading">
+        <div className="panel-header">
+          <h2 id="scope-heading">Phạm vi dự kiến</h2>
+          <span className="status">Đang phát triển</span>
+        </div>
+        <ul className="workflows">
+          {module.workflows.map((workflow) => <li key={workflow}>{workflow}</li>)}
+        </ul>
+      </section>
+      {module.slug === 'finance' && <FinancePanel />}
     </>
   );
 }

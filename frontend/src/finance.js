@@ -51,6 +51,7 @@ export async function getFinanceReport(filters, signal) {
 
   const response = await fetch(`/api/finance/report?${params.toString()}`, {
     cache: 'no-store',
+    credentials: 'same-origin',
     signal: fetchSignal,
   });
 
