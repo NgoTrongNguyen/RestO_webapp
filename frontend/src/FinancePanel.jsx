@@ -37,7 +37,7 @@ function formatDateTime(value) {
 function formatOrderLines(lines) {
   if (!Array.isArray(lines) || lines.length === 0) return '—';
   return lines
-    .map((line) => `${line.so_luong}× ${line.item?.name ?? 'Món'}`)
+    .map((line) => `${line.quantity}× ${line.item?.name ?? 'Món'}`)
     .join(', ');
 }
 
@@ -87,7 +87,7 @@ export default function FinancePanel() {
 
   const report = state.data;
   const loading = state.status === 'loading';
-  const profit = Number(report?.loi_nhuan ?? 0);
+  const profit = Number(report?.profit ?? 0);
 
   return (
     <section className="panel finance-panel" aria-labelledby="finance-heading">
@@ -108,8 +108,8 @@ export default function FinancePanel() {
           <span>Từ ngày</span>
           <input
             type="date"
-            name="ngay_bat_dau"
-            value={formFilters.ngay_bat_dau}
+            name="start_date"
+            value={formFilters.start_date}
             onChange={handleChange}
             required
           />
@@ -119,8 +119,8 @@ export default function FinancePanel() {
           <span>Đến ngày</span>
           <input
             type="date"
-            name="ngay_ket_thuc"
-            value={formFilters.ngay_ket_thuc}
+            name="end_date"
+            value={formFilters.end_date}
             onChange={handleChange}
             required
           />
@@ -128,7 +128,7 @@ export default function FinancePanel() {
 
         <label className="field">
           <span>Ca làm</span>
-          <select name="ca_lam" value={formFilters.ca_lam} onChange={handleChange}>
+          <select name="work_shift" value={formFilters.work_shift} onChange={handleChange}>
             {WORK_SHIFTS.map((shift) => (
               <option key={shift.value} value={shift.value}>
                 {shift.label}
@@ -141,9 +141,9 @@ export default function FinancePanel() {
           <span>Số khách tối thiểu</span>
           <input
             type="number"
-            name="so_khach_min"
+            name="min_guests"
             min="0"
-            value={formFilters.so_khach_min}
+            value={formFilters.min_guests}
             onChange={handleChange}
           />
         </label>
@@ -152,10 +152,10 @@ export default function FinancePanel() {
           <span>Số khách tối đa</span>
           <input
             type="number"
-            name="so_khach_max"
+            name="max_guests"
             min="0"
             placeholder="Không giới hạn"
-            value={formFilters.so_khach_max}
+            value={formFilters.max_guests}
             onChange={handleChange}
           />
         </label>
@@ -164,10 +164,10 @@ export default function FinancePanel() {
           <span>Giá hóa đơn tối thiểu (₫)</span>
           <input
             type="number"
-            name="gia_hoa_don_min"
+            name="min_invoice_amount"
             min="0"
             step="1000"
-            value={formFilters.gia_hoa_don_min}
+            value={formFilters.min_invoice_amount}
             onChange={handleChange}
           />
         </label>
@@ -176,11 +176,11 @@ export default function FinancePanel() {
           <span>Giá hóa đơn tối đa (₫)</span>
           <input
             type="number"
-            name="gia_hoa_don_max"
+            name="max_invoice_amount"
             min="0"
             step="1000"
             placeholder="Không giới hạn"
-            value={formFilters.gia_hoa_don_max}
+            value={formFilters.max_invoice_amount}
             onChange={handleChange}
           />
         </label>
@@ -212,37 +212,37 @@ export default function FinancePanel() {
           <div className="finance-kpis">
             <article className="kpi-card">
               <span className="kpi-label">Doanh thu</span>
-              <strong className="kpi-value">{formatCurrency(report.doanh_thu)}</strong>
+              <strong className="kpi-value">{formatCurrency(report.revenue)}</strong>
             </article>
 
             <article className="kpi-card">
               <span className="kpi-label">Chi phí</span>
-              <strong className="kpi-value">{formatCurrency(report.chi_phi)}</strong>
+              <strong className="kpi-value">{formatCurrency(report.cost)}</strong>
             </article>
 
             <article className="kpi-card">
               <span className="kpi-label">Lợi nhuận</span>
               <strong className={`kpi-value ${profit >= 0 ? 'kpi-value--positive' : 'kpi-value--negative'}`}>
-                {formatCurrency(report.loi_nhuan)}
+                {formatCurrency(report.profit)}
               </strong>
             </article>
 
             <article className="kpi-card">
               <span className="kpi-label">Tổng hóa đơn</span>
-              <strong className="kpi-value">{report.tong_hoa_don}</strong>
+              <strong className="kpi-value">{report.total_invoices}</strong>
             </article>
 
             <article className="kpi-card kpi-card--wide">
               <span className="kpi-label">Món bán chạy nhất</span>
               <strong className="kpi-value">
-                {report.lua_chon_nhieu_nhat || 'Chưa có dữ liệu'}
+                {report.best_selling_item || 'Chưa có dữ liệu'}
               </strong>
             </article>
           </div>
 
           <div className="finance-invoices">
             <h3 className="finance-section-title">Chi tiết từng hóa đơn</h3>
-            {Array.isArray(report.hoa_don) && report.hoa_don.length > 0 ? (
+            {Array.isArray(report.invoices) && report.invoices.length > 0 ? (
               <div className="table-scroll">
                 <table className="finance-table">
                   <thead>
@@ -258,23 +258,23 @@ export default function FinancePanel() {
                     </tr>
                   </thead>
                   <tbody>
-                    {report.hoa_don.map((invoice) => {
-                      const invoiceProfit = Number(invoice.loi_nhuan ?? 0);
+                    {report.invoices.map((invoice) => {
+                      const invoiceProfit = Number(invoice.profit ?? 0);
                       return (
                         <tr key={invoice.id}>
                           <td className="invoice-id">#{invoice.id}</td>
-                          <td>{formatDateTime(invoice.thoi_gian_tt)}</td>
-                          <td>{shiftLabelByValue[invoice.ca_lam] ?? invoice.ca_lam}</td>
-                          <td className="num">{invoice.so_khach}</td>
-                          <td>{formatOrderLines(invoice.dong_hoa_don)}</td>
-                          <td className="num">{formatCurrency(invoice.doanh_thu)}</td>
-                          <td className="num">{formatCurrency(invoice.chi_phi)}</td>
+                          <td>{formatDateTime(invoice.paid_at)}</td>
+                          <td>{shiftLabelByValue[invoice.work_shift] ?? invoice.work_shift}</td>
+                          <td className="num">{invoice.guest_count}</td>
+                          <td>{formatOrderLines(invoice.lines)}</td>
+                          <td className="num">{formatCurrency(invoice.revenue)}</td>
+                          <td className="num">{formatCurrency(invoice.cost)}</td>
                           <td
                             className={`num ${
                               invoiceProfit >= 0 ? 'kpi-value--positive' : 'kpi-value--negative'
                             }`}
                           >
-                            {formatCurrency(invoice.loi_nhuan)}
+                            {formatCurrency(invoice.profit)}
                           </td>
                         </tr>
                       );

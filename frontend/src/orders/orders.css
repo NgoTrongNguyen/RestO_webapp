@@ -1,0 +1,273 @@
+.orders-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-end: 1rem;
+}
+
+.orders-tabs button[aria-selected="true"] {
+  background: #1d5140;
+  color: #fff;
+}
+
+.orders-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  gap: 1.25rem;
+  align-items: start;
+  margin-block-start: 1rem;
+}
+
+@media (max-width: 52rem) {
+  .orders-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.table-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.65rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.table-card {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  min-height: 5.5rem;
+  padding: 0.7rem 0.8rem;
+  border: 2px solid transparent;
+  border-radius: 0.65rem;
+  text-align: start;
+  color: #23302a;
+}
+
+.table-card span {
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+.table-card--available { background: #e2f2e6; }
+.table-card--occupied { background: #fff1d6; }
+.table-card--reserved { background: #e3eefb; }
+.table-card--needs_cleaning { background: #eef0eb; }
+
+.table-card[aria-pressed="true"] {
+  border-color: #173b31;
+}
+
+.ready-badge,
+.late-badge {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.ready-badge {
+  background: #1d5140;
+  color: #fff;
+}
+
+.late-badge {
+  background: #b3261e;
+  color: #fff;
+}
+
+.table-panel {
+  padding: 1rem 1.1rem;
+}
+
+.order-panel h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.order-item {
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid #dedfd6;
+}
+
+.order-item-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.order-item--cancelled {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.order-item--cancelled .account-caption {
+  text-decoration: none;
+}
+
+.order-item--late {
+  background: #fdeceb;
+  border-radius: 0.4rem;
+  padding-inline: 0.5rem;
+  animation: late-blink 1.4s ease-in-out infinite;
+}
+
+@keyframes late-blink {
+  50% { background: #f9c9c5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-item--late,
+  .ticket--late {
+    animation: none;
+  }
+}
+
+.order-add {
+  margin-block: 1rem;
+  padding-block-start: 0.5rem;
+  border-top: 1px solid #dedfd6;
+}
+
+.order-add select {
+  min-height: 2.75rem;
+  width: 100%;
+  padding: 0.55rem 0.5rem;
+  border: 1px solid #899b91;
+  border-radius: 0.45rem;
+  background: #fff;
+  font: inherit;
+  font-weight: 400;
+}
+
+.order-add-row {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-block: 0.75rem;
+}
+
+.order-target {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #dedfd6;
+  border-radius: 0.5rem;
+}
+
+.order-target summary {
+  cursor: pointer;
+  color: #184b39;
+  font-weight: 600;
+}
+
+.order-target form {
+  margin-block-start: 0.75rem;
+}
+
+.order-panel select,
+.table-panel select {
+  min-height: 2.75rem;
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #899b91;
+  border-radius: 0.45rem;
+  background: #fff;
+  font: inherit;
+  font-weight: 400;
+}
+
+.kitchen-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin-block-start: 1rem;
+}
+
+.kitchen-column {
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  background: #f6f4ed;
+}
+
+.kitchen-column h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+}
+
+.ticket-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticket {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #dedfd6;
+  border-radius: 0.6rem;
+  background: #fff;
+}
+
+.ticket--late {
+  border-color: #b3261e;
+  animation: late-blink 1.4s ease-in-out infinite;
+}
+
+.ticket-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ticket-time {
+  color: #4c5b51;
+  font-size: 0.85rem;
+}
+
+.ticket--late .ticket-time {
+  color: #b3261e;
+  font-weight: 700;
+}
+
+.ticket-item,
+.ticket-note {
+  margin: 0;
+}
+
+.ticket-note {
+  color: #4c5b51;
+  font-size: 0.9rem;
+}
+
+.kitchen-cancelled {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.kitchen-cancelled li {
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.45rem;
+  background: #fbeae5;
+  color: #80271e;
+}
