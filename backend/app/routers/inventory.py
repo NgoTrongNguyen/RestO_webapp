@@ -2,9 +2,11 @@ from collections.abc import Callable
 from typing import Annotated, Any, TypeVar
 
 import psycopg
-from fastapi import APIRouter, Header, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
 from psycopg import errors
 
+from ..auth.security import protect_browser_request
+from ..auth.store import current_account
 from ..database import connect
 from ..inventory import common, receipts, service
 from ..inventory.schemas import (
@@ -27,7 +29,24 @@ from ..inventory.schemas import (
     UnitConversionUpdate,
 )
 
-router = APIRouter(prefix="/inventory", tags=["inventory"])
+# Vai trò dùng được phân hệ kho ngoài quyền "inventory:write" của UC7 (quản lý kho).
+INVENTORY_SUPERVISOR_ROLES = frozenset({"admin", "manager"})
+
+
+def inventory_account(request: Request, response: Response) -> dict:
+    """Tài khoản đang đăng nhập, có quyền dùng phân hệ kho (UC7 kiểm tra phiên)."""
+    account = current_account(request)
+    if "inventory:write" not in account["permissions"] and not INVENTORY_SUPERVISOR_ROLES & set(account["roles"]):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Bạn không có quyền thực hiện thao tác này.")
+    response.headers["Cache-Control"] = "no-store"
+    return account
+
+
+router = APIRouter(
+    prefix="/inventory",
+    tags=["inventory"],
+    dependencies=[Depends(protect_browser_request), Depends(inventory_account)],
+)
 
 T = TypeVar("T")
 
