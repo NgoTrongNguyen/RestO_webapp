@@ -15,12 +15,13 @@ docker compose up --build --wait
 | Giao diện | http://localhost:5173 |
 | Tài liệu API | http://localhost:8001/api/docs |
 | Kiểm tra FastAPI và PostgreSQL | http://localhost:8001/api/health |
+| Hộp thư xác minh local | http://localhost:8025 |
 
 Giao diện gọi đường dẫn `/api` qua proxy của Vite. Endpoint kiểm tra kết nối thực hiện truy vấn `SELECT 1` trên PostgreSQL và trả HTTP 503 nếu cơ sở dữ liệu không phản hồi.
 
 ## Khung phân hệ RESTO
 
-Trang chủ dẫn đến bảy màn hình mô tả phạm vi theo đặc tả RESTO. `GET /api/modules` trả danh mục phân hệ và `GET /api/modules/{slug}` trả thông tin một phân hệ. Các màn hình này là điểm bắt đầu để triển khai nghiệp vụ.
+Trang chủ dẫn đến bảy phân hệ theo đặc tả RESTO. `GET /api/modules` trả danh mục phân hệ và `GET /api/modules/{slug}` trả thông tin một phân hệ.
 
 | Ca sử dụng | Phân hệ | Đường dẫn |
 | --- | --- | --- |
@@ -32,12 +33,24 @@ Trang chủ dẫn đến bảy màn hình mô tả phạm vi theo đặc tả RE
 | UC6 | Phân tích tài chính | `/modules/finance` |
 | UC7 | Tài khoản và phân quyền | `/modules/accounts` |
 
+## Đăng nhập và phân quyền
+
+Sau khi khởi động ứng dụng, tạo tài khoản quản trị đầu tiên bằng lệnh sau. Lệnh hỏi mật khẩu trong terminal nên không cần lưu mật khẩu trong mã nguồn hoặc đặt trên dòng lệnh.
+
+```powershell
+docker compose exec backend python -m app.auth.bootstrap
+```
+
+Mở giao diện và đăng nhập bằng tài khoản vừa tạo. Lấy mã xác minh tại hộp thư Mailpit trên cổng `8025` khi sử dụng thiết bị mới hoặc khôi phục mật khẩu. Compose chuyển email OTP vào Mailpit mặc định. Để dùng SMTP khác, cấu hình `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_STARTTLS`, cùng `SMTP_USER` và `SMTP_PASSWORD` nếu máy chủ yêu cầu xác thực. Bật `AUTH_COOKIE_SECURE=true` khi phục vụ trang qua HTTPS.
+
+Phiên đăng nhập hết hạn sau 8 giờ. Người dùng có thể xem và thu hồi các phiên của mình. Admin quản lý vai trò và đọc nhật ký hoạt động. Quản lý có thể tạo và khóa tài khoản nhân viên phục vụ, thu ngân hoặc quản lý kho. Báo cáo tài chính mẫu yêu cầu tài khoản có quyền `finance:read`.
+
 ## Phát triển
 
 - `frontend/src/` chứa giao diện React. Sửa mã ở đây để Vite cập nhật trang.
 - `backend/app/routers/` chứa các router FastAPI. Đăng ký router nghiệp vụ mới trong `backend/app/main.py`. Uvicorn tự nạp lại khi mã Python thay đổi.
 - `backend/migrations/` chứa các migration SQL. Backend chạy migration theo thứ tự tên tệp khi khởi động và ghi lịch sử vào `schema_migrations`. Migration đầu tiên tạo hai bảng `menu_categories` và `menu_items`.
-- `compose.yaml` cấu hình ba dịch vụ. Dữ liệu PostgreSQL nằm trong volume `postgres_data` và được giữ lại khi dừng dự án bằng lệnh bên dưới.
+- `compose.yaml` cấu hình giao diện, API, PostgreSQL và Mailpit. Dữ liệu PostgreSQL nằm trong volume `postgres_data` và được giữ lại khi dừng dự án bằng lệnh bên dưới.
 
 Để thay đổi cấu trúc dữ liệu, thêm tệp SQL đánh số tiếp theo, ví dụ `002_dining_tables.sql`, rồi chạy lại `docker compose up --build --wait`. Tên lớp và mã nguồn dùng tiếng Anh theo quy ước của dự án.
 
