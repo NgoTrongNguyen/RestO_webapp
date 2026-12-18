@@ -1,8 +1,9 @@
 from collections.abc import Callable
 from typing import Annotated, Any, TypeVar
+from uuid import UUID
 
 import psycopg
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from psycopg import errors
 
 from ..auth.security import protect_browser_request
@@ -50,9 +51,14 @@ router = APIRouter(
 
 T = TypeVar("T")
 
-# Mã nhân viên thực hiện thao tác. Tạm thời giao diện gửi qua header; khi UC7 có đăng nhập
-# thì lấy từ phiên đăng nhập thay cho header này.
-StaffId = Annotated[int | None, Header(alias="X-Staff-Id", description="Mã nhân viên thực hiện thao tác")]
+
+
+def current_staff_id(account: Annotated[dict, Depends(inventory_account)]) -> UUID:
+    """Mã tài khoản (UC7) của người thực hiện thao tác, lấy từ phiên đăng nhập."""
+    return account["id"]
+
+
+StaffId = Annotated[UUID, Depends(current_staff_id)]
 
 
 def run(operation: Callable[..., T], *args: Any) -> T:
@@ -83,7 +89,7 @@ def list_suppliers(include_inactive: bool = False) -> list[Supplier]:
 
 
 @router.post("/suppliers", status_code=status.HTTP_201_CREATED)
-def create_supplier(payload: SupplierCreate, staff_id: StaffId = None) -> Supplier:
+def create_supplier(payload: SupplierCreate, staff_id: StaffId) -> Supplier:
     return run(service.create_supplier, payload, staff_id)
 
 
@@ -93,12 +99,12 @@ def get_supplier(supplier_id: int) -> Supplier:
 
 
 @router.patch("/suppliers/{supplier_id}")
-def update_supplier(supplier_id: int, payload: SupplierUpdate, staff_id: StaffId = None) -> Supplier:
+def update_supplier(supplier_id: int, payload: SupplierUpdate, staff_id: StaffId) -> Supplier:
     return run(service.update_supplier, supplier_id, payload, staff_id)
 
 
 @router.delete("/suppliers/{supplier_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_supplier(supplier_id: int, staff_id: StaffId = None) -> Response:
+def delete_supplier(supplier_id: int, staff_id: StaffId) -> Response:
     """Chỉ xóa được NCC chưa có trong phiếu nhập nào (coi là nhập nhầm). Đã dùng thì trả 409."""
     run(service.delete_supplier, supplier_id, staff_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -113,7 +119,7 @@ def list_ingredients(include_inactive: bool = False) -> list[Ingredient]:
 
 
 @router.post("/ingredients", status_code=status.HTTP_201_CREATED)
-def create_ingredient(payload: IngredientCreate, staff_id: StaffId = None) -> Ingredient:
+def create_ingredient(payload: IngredientCreate, staff_id: StaffId) -> Ingredient:
     return run(service.create_ingredient, payload, staff_id)
 
 
@@ -123,12 +129,12 @@ def get_ingredient(ingredient_id: int) -> Ingredient:
 
 
 @router.patch("/ingredients/{ingredient_id}")
-def update_ingredient(ingredient_id: int, payload: IngredientUpdate, staff_id: StaffId = None) -> Ingredient:
+def update_ingredient(ingredient_id: int, payload: IngredientUpdate, staff_id: StaffId) -> Ingredient:
     return run(service.update_ingredient, ingredient_id, payload, staff_id)
 
 
 @router.delete("/ingredients/{ingredient_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_ingredient(ingredient_id: int, staff_id: StaffId = None) -> Response:
+def delete_ingredient(ingredient_id: int, staff_id: StaffId) -> Response:
     """Chỉ xóa được nguyên liệu chưa có trong phiếu nhập nào (kèm các hệ số quy đổi của nó)."""
     run(service.delete_ingredient, ingredient_id, staff_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -145,7 +151,7 @@ def list_unit_conversions(
 
 
 @router.post("/unit-conversions", status_code=status.HTTP_201_CREATED)
-def create_unit_conversion(payload: UnitConversionCreate, staff_id: StaffId = None) -> UnitConversion:
+def create_unit_conversion(payload: UnitConversionCreate, staff_id: StaffId) -> UnitConversion:
     return run(service.create_unit_conversion, payload, staff_id)
 
 
@@ -156,13 +162,13 @@ def get_unit_conversion(conversion_id: int) -> UnitConversion:
 
 @router.patch("/unit-conversions/{conversion_id}")
 def update_unit_conversion(
-    conversion_id: int, payload: UnitConversionUpdate, staff_id: StaffId = None
+    conversion_id: int, payload: UnitConversionUpdate, staff_id: StaffId
 ) -> UnitConversion:
     return run(service.update_unit_conversion, conversion_id, payload, staff_id)
 
 
 @router.delete("/unit-conversions/{conversion_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_unit_conversion(conversion_id: int, staff_id: StaffId = None) -> Response:
+def delete_unit_conversion(conversion_id: int, staff_id: StaffId) -> Response:
     run(service.delete_unit_conversion, conversion_id, staff_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -176,7 +182,7 @@ def list_receipts(include_cancelled: bool = False) -> list[ReceiptSummary]:
 
 
 @router.post("/receipts", status_code=status.HTTP_201_CREATED)
-def create_receipt(payload: ReceiptCreate, staff_id: StaffId = None) -> Receipt:
+def create_receipt(payload: ReceiptCreate, staff_id: StaffId) -> Receipt:
     return run(receipts.create_receipt, payload, staff_id)
 
 
@@ -186,19 +192,19 @@ def get_receipt(receipt_id: int) -> Receipt:
 
 
 @router.patch("/receipts/{receipt_id}")
-def update_receipt(receipt_id: int, payload: ReceiptUpdate, staff_id: StaffId = None) -> Receipt:
+def update_receipt(receipt_id: int, payload: ReceiptUpdate, staff_id: StaffId) -> Receipt:
     return run(receipts.update_receipt, receipt_id, payload, staff_id)
 
 
 @router.patch("/receipts/{receipt_id}/lines/{line_id}")
 def update_receipt_line(
-    receipt_id: int, line_id: int, payload: ReceiptLineUpdate, staff_id: StaffId = None
+    receipt_id: int, line_id: int, payload: ReceiptLineUpdate, staff_id: StaffId
 ) -> Receipt:
     return run(receipts.update_receipt_line, receipt_id, line_id, payload, staff_id)
 
 
 @router.post("/receipts/{receipt_id}/cancel")
-def cancel_receipt(receipt_id: int, payload: ReceiptCancel, staff_id: StaffId = None) -> Receipt:
+def cancel_receipt(receipt_id: int, payload: ReceiptCancel, staff_id: StaffId) -> Receipt:
     return run(receipts.cancel_receipt, receipt_id, payload, staff_id)
 
 
