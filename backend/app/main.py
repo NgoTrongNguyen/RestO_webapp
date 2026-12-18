@@ -3,7 +3,7 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from .routers import accounts, auth, finance, health, inventory, modules, orders
+from .routers import accounts, auth, finance, health, inventory, menu, modules, orders
 
 app = FastAPI(
     title="RestO API",
@@ -19,8 +19,9 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(accounts.router, prefix="/api")
 app.include_router(orders.router, prefix="/api")
 app.include_router(inventory.router, prefix="/api")
+app.include_router(menu.router, prefix="/api")
 
-PRIVATE_PATHS = ("/api/auth/", "/api/accounts", "/api/finance/report", "/api/orders", "/api/inventory")
+PRIVATE_PATHS = ("/api/auth/", "/api/accounts", "/api/finance/report", "/api/orders", "/api/inventory", "/api/menu")
 
 
 @app.middleware("http")
@@ -33,6 +34,6 @@ async def prevent_private_response_caching(request: Request, call_next):
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, error: RequestValidationError):
-    if request.url.path.startswith(("/api/auth/", "/api/accounts", "/api/orders")):
+    if request.url.path.startswith(("/api/auth/", "/api/accounts", "/api/orders", "/api/menu")):
         return JSONResponse({"detail": "Kiểm tra thông tin đã nhập."}, status_code=422)
     return await request_validation_exception_handler(request, error)

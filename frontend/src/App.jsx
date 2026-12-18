@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import AccountsPage from './AccountsPage.jsx';
 import HealthPanel from './HealthPanel.jsx';
 import LoginPage from './LoginPage.jsx';
+import MenuPage from './menu/MenuPage.jsx';
 import { ModuleIndex, ModulePage, NotFoundPage } from './Modules.jsx';
 import OrdersPage from './orders/OrdersPage.jsx';
 import { accountApi, displayError } from './accountApi.js';
@@ -89,6 +90,12 @@ export default function App() {
             ))}
           />
           <Route path="/modules/inventory" element={accountRoute(false, (current) => <InventoryPage key={current.id} />)} />
+          <Route
+            path="/modules/menu"
+            element={accountRoute(false, (current) => (
+              <MenuPage key={current.id} account={current} refreshAccount={refreshAccount} />
+            ))}
+          />
           <Route path="/modules/:slug" element={<ModulePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
