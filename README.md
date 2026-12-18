@@ -45,6 +45,26 @@ Mở giao diện và đăng nhập bằng tài khoản vừa tạo. Lấy mã x�
 
 Phiên đăng nhập hết hạn sau 8 giờ. Người dùng có thể xem và thu hồi các phiên của mình. Admin quản lý vai trò và đọc nhật ký hoạt động. Quản lý có thể tạo và khóa tài khoản nhân viên phục vụ, thu ngân hoặc quản lý kho. Báo cáo tài chính mẫu yêu cầu tài khoản có quyền `finance:read`.
 
+## Đơn hàng và bàn ăn (UC2)
+
+Mở `/modules/orders` sau khi đăng nhập. Màn hình có hai tab: **Phục vụ bàn** (sơ đồ bàn, đặt bàn, gọi món, gửi bếp, chuyển hoặc gộp bàn) và **Bếp và pha chế** (phiếu theo trạng thái, tự làm mới sau vài giây).
+
+| Vai trò | Quyền trong UC2 |
+| --- | --- |
+| Phục vụ (`waiter`) | Xem bàn, đặt bàn, nhận khách, gọi món, gửi bếp, chuyển hoặc gộp bàn, cập nhật trạng thái món, hủy món chưa chế biến |
+| Quản lý, Admin | Thêm các quyền trên, thêm bàn mới và hủy món bếp đang chế biến (kèm lý do) |
+
+Trạng thái bàn: `available` (Trống), `occupied` (Đang phục vụ), `reserved` (Đã đặt), `needs_cleaning` (Chờ dọn). Trạng thái món: `draft` (chưa gửi bếp), `waiting` (chờ chế biến), `preparing`, `ready`, `served`, `cancelled`. Món gửi bếp quá 20 phút chưa xong được đánh dấu trễ.
+
+Một số điểm cần biết khi tích hợp với các phân hệ khác:
+
+- Thực đơn lấy từ bảng `menu_items` của UC1. Chỉ món `available` mới gọi được. UC1 chưa có API nên cần thêm dữ liệu thử bằng SQL, ví dụ: `INSERT INTO menu_categories (name) VALUES ('Món chính');` rồi `INSERT INTO menu_items (category_id, name, price) SELECT id, 'Phở bò', 50000 FROM menu_categories WHERE name = 'Món chính';` qua `docker compose exec db psql -U resto -d resto`.
+- Tên món và đơn giá được chụp lại vào `order_items` lúc gọi, nên đơn cũ không đổi khi menu thay đổi.
+- Kiểm tra nguyên liệu (UC4) chưa được nối. Hiện chỉ chặn món có trạng thái `sold_out` hoặc `paused`.
+- `POST /api/orders/{id}/close` kết thúc đơn và chuyển bàn sang chờ dọn. UC5 sẽ gọi bước này sau khi thanh toán.
+- Hủy món đang chế biến cần quyền `orders:approve_cancel` (quản lý, Admin) thay cho mã PIN, vì UC7 chưa có PIN.
+- UC7 chưa có vai trò bếp, nên phục vụ và quản lý đều cập nhật được trạng thái món trên màn hình bếp.
+
 ## Phát triển
 
 - `frontend/src/` chứa giao diện React. Sửa mã ở đây để Vite cập nhật trang.
