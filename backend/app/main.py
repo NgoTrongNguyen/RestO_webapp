@@ -1,6 +1,9 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
-from .routers import health, modules
+from .routers import accounts, auth, finance, health, modules
 from .routers import inventory
 
 app = FastAPI(
@@ -12,4 +15,24 @@ app = FastAPI(
 )
 app.include_router(health.router, prefix="/api")
 app.include_router(modules.router, prefix="/api")
+app.include_router(finance.router, prefix="/api")
+app.include_router(auth.router, prefix="/api")
+app.include_router(accounts.router, prefix="/api")
 app.include_router(inventory.router, prefix="/api")
+
+PRIVATE_PATHS = ("/api/auth/", "/api/accounts", "/api/finance/report")
+
+
+@app.middleware("http")
+async def prevent_private_response_caching(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith(PRIVATE_PATHS):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, error: RequestValidationError):
+    if request.url.path.startswith(("/api/auth/", "/api/accounts")):
+        return JSONResponse({"detail": "Kiểm tra thông tin đã nhập."}, status_code=422)
+    return await request_validation_exception_handler(request, error)
