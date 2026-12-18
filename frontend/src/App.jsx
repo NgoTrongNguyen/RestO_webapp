@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import AccountsPage from './AccountsPage.jsx';
 import HealthPanel from './HealthPanel.jsx';
 import LoginPage from './LoginPage.jsx';
+import MenuPage from './menu/MenuPage.jsx';
 import { ModuleIndex, ModulePage, NotFoundPage } from './Modules.jsx';
 import { accountApi, displayError } from './accountApi.js';
 
@@ -43,7 +44,9 @@ export default function App() {
     return () => controller.abort();
   }, [refreshAccount]);
 
-  function accountRoute(login) {
+  function accountRoute(login, renderPage = (current) => (
+    <AccountsPage key={current.id} account={current} refreshAccount={refreshAccount} />
+  )) {
     if (account === undefined) {
       return sessionError ? (
         <section className="panel login-card">
@@ -57,9 +60,7 @@ export default function App() {
         <LoginPage onAuthenticated={refreshAccount} />
       );
     }
-    return account ? <AccountsPage key={account.id} account={account} refreshAccount={refreshAccount} /> : (
-      <Navigate to="/login" replace />
-    );
+    return account ? renderPage(account) : <Navigate to="/login" replace />;
   }
 
   return (
@@ -80,6 +81,12 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={accountRoute(true)} />
           <Route path="/modules/accounts" element={accountRoute(false)} />
+          <Route
+            path="/modules/menu"
+            element={accountRoute(false, (current) => (
+              <MenuPage key={current.id} account={current} refreshAccount={refreshAccount} />
+            ))}
+          />
           <Route path="/modules/:slug" element={<ModulePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

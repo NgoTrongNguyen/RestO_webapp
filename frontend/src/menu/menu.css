@@ -1,0 +1,264 @@
+.menu-layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  margin-block: 1rem;
+}
+
+@media (max-width: 880px) {
+  .menu-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.menu-categories {
+  position: sticky;
+  top: 1rem;
+}
+
+.menu-category-list {
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-category-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding-block: 0.7rem;
+  border-top: 1px solid #e8e9e3;
+}
+
+.menu-category-row > div:first-child {
+  display: grid;
+  gap: 0.15rem;
+  overflow-wrap: anywhere;
+}
+
+.menu-category-row span {
+  color: #4c5b51;
+  font-size: 0.85rem;
+}
+
+.menu-category-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.menu-category-actions details {
+  padding: 0.35rem 0.55rem;
+  border: 1px solid #dedfd6;
+  border-radius: 0.5rem;
+}
+
+.menu-category-actions summary {
+  cursor: pointer;
+  color: #184b39;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.menu-category-actions .account-form {
+  margin-block-start: 0.6rem;
+  min-inline-size: 12rem;
+}
+
+.menu-add-category {
+  max-width: none;
+  margin-block: 0.8rem;
+}
+
+.menu-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block: 0.9rem;
+}
+
+.menu-filter {
+  min-height: 2.1rem;
+  padding-inline: 0.8rem;
+  border-radius: 999px;
+  border-color: #cbd4cd;
+  font-size: 0.85rem;
+}
+
+.menu-filter--active {
+  background: #1d5140;
+  border-color: #1d5140;
+  color: #fff;
+}
+
+.menu-filter--active:enabled:hover {
+  background: #173b31;
+}
+
+.menu-add-item {
+  max-width: 34rem;
+  margin-block: 0.5rem 1rem;
+}
+
+.menu-hint {
+  margin-block: 0.6rem;
+  color: #4c5b51;
+  font-size: 0.9rem;
+}
+
+.menu-group {
+  margin-block-start: 1.2rem;
+}
+
+.menu-group h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  color: #184b39;
+}
+
+.menu-item-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-item {
+  padding-block: 0.9rem;
+  border-top: 1px solid #e8e9e3;
+}
+
+.menu-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem 1rem;
+}
+
+.menu-item-main {
+  display: flex;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  flex: 1 1 18rem;
+}
+
+.menu-item-image {
+  width: 4rem;
+  height: 4rem;
+  flex: 0 0 auto;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  border: 1px solid #dedfd6;
+  background: #f2f3ee;
+}
+
+.menu-item-text {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.menu-item-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.75rem;
+}
+
+.menu-item-price {
+  color: #1d5140;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.menu-item-description {
+  margin: 0;
+  color: #4c5b51;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.menu-status {
+  justify-self: start;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.menu-status--available {
+  background: #e2f2e6;
+  color: #205039;
+}
+
+.menu-status--sold_out {
+  background: #fbeae5;
+  color: #872f23;
+}
+
+.menu-status--paused {
+  background: #eef0eb;
+  color: #444c43;
+}
+
+.menu-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+.menu-status-select {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #4c5b51;
+}
+
+.menu-status-select select,
+.menu-item-form select {
+  min-height: 2.4rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #899b91;
+  border-radius: 0.45rem;
+  background: #fff;
+  color: #23302a;
+  font: inherit;
+  font-weight: 400;
+}
+
+.menu-edit-panel {
+  max-width: 34rem;
+  margin-block-start: 0.8rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid #dedfd6;
+  border-radius: 0.6rem;
+  background: #fafaf6;
+}
+
+.menu-item-form textarea {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #899b91;
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.menu-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.menu-back {
+  margin-block-start: 1.4rem;
+}
