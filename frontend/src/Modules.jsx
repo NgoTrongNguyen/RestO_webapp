@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import FinancePanel from './FinancePanel.jsx';
 import { getModules } from './modules.js';
 
 function ModuleResource({ slug, children }) {
@@ -88,6 +89,7 @@ function ModuleDetails({ module }) {
           {module.workflows.map((workflow) => <li key={workflow}>{workflow}</li>)}
         </ul>
       </section>
+      {module.slug === 'finance' && <FinancePanel />}
     </>
   );
 }

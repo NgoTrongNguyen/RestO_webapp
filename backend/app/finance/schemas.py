@@ -1,74 +1,97 @@
 from collections import Counter
-from datetime import date, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Literal, Self
 
 from pydantic import BaseModel, Field, computed_field, model_validator
 
 from .enums import WorkShift
-from .placeholders import Invoice, MenuItem
+from .placeholders import Invoice, InvoiceLine, MenuItem
 
 VIETNAM_TIMEZONE = timezone(timedelta(hours=7))
 
 
 class ReportFilters(BaseModel):
-    ngay_bat_dau: date
-    ngay_ket_thuc: date
-    ca_lam: WorkShift = WorkShift.ALL_DAY
-    so_khach_min: int = Field(0, ge=0)
-    so_khach_max: int | None = Field(None, ge=0)
-    gia_hoa_don_min: int = Field(0, ge=0)
-    gia_hoa_don_max: int | None = Field(None, ge=0)
+    start_date: date
+    end_date: date
+    work_shift: WorkShift = WorkShift.ALL_DAY
+    min_guests: int = Field(0, ge=0)
+    max_guests: int | None = Field(None, ge=0)
+    min_invoice_amount: int = Field(0, ge=0)
+    max_invoice_amount: int | None = Field(None, ge=0)
 
     def matches(self, invoice: Invoice) -> bool:
-        local_date = invoice.thoi_gian_tt.astimezone(VIETNAM_TIMEZONE).date()
-        if not self.ngay_bat_dau <= local_date <= self.ngay_ket_thuc:
+        local_date = invoice.paid_at.astimezone(VIETNAM_TIMEZONE).date()
+        if not self.start_date <= local_date <= self.end_date:
             return False
-        if self.ca_lam != WorkShift.ALL_DAY and invoice.ca_lam != self.ca_lam:
+        if self.work_shift != WorkShift.ALL_DAY and invoice.work_shift != self.work_shift:
             return False
-        if invoice.so_khach < self.so_khach_min:
+        if invoice.guest_count < self.min_guests:
             return False
-        if self.so_khach_max is not None and invoice.so_khach > self.so_khach_max:
+        if self.max_guests is not None and invoice.guest_count > self.max_guests:
             return False
-        if invoice.doanh_thu < self.gia_hoa_don_min:
+        if invoice.revenue < self.min_invoice_amount:
             return False
-        if self.gia_hoa_don_max is not None and invoice.doanh_thu > self.gia_hoa_don_max:
+        if self.max_invoice_amount is not None and invoice.revenue > self.max_invoice_amount:
             return False
         return True
 
     def create_report(self, invoices: list[Invoice]) -> "FinancialReport":
-        matched_invoices = [invoice for invoice in invoices if self.matches(invoice)]
+        matched_invoices = sorted(
+            (invoice for invoice in invoices if self.matches(invoice)),
+            key=lambda invoice: invoice.paid_at,
+        )
         best_seller = best_selling_item(matched_invoices)
         return FinancialReport(
-            bo_loc=self,
-            doanh_thu=sum((invoice.doanh_thu for invoice in matched_invoices), Decimal(0)),
-            chi_phi=sum((invoice.chi_phi for invoice in matched_invoices), Decimal(0)),
-            tong_hoa_don=len(matched_invoices),
-            lua_chon_nhieu_nhat=best_seller.name if best_seller else None,
+            filters=self,
+            revenue=sum((invoice.revenue for invoice in matched_invoices), Decimal(0)),
+            cost=sum((invoice.cost for invoice in matched_invoices), Decimal(0)),
+            total_invoices=len(matched_invoices),
+            best_selling_item=best_seller.name if best_seller else None,
+            invoices=[
+                InvoiceReportItem.model_validate(invoice, from_attributes=True)
+                for invoice in matched_invoices
+            ],
         )
 
     @model_validator(mode="after")
     def check_ranges(self) -> Self:
-        if self.ngay_bat_dau > self.ngay_ket_thuc:
-            raise ValueError("ngay bat dau khong duoc lon hon ngay ket thuc")
-        if self.so_khach_max is not None and self.so_khach_min > self.so_khach_max:
-            raise ValueError("so khach nho nhat khong duoc lon hon lon nhat")
-        if self.gia_hoa_don_max is not None and self.gia_hoa_don_min > self.gia_hoa_don_max:
-            raise ValueError("gia tri nho nhat cua hoa don khong the lon hon gia tri lon nhat")
+        if self.start_date > self.end_date:
+            raise ValueError("Ngày bắt đầu không được lớn hơn ngày kết thúc")
+        if self.max_guests is not None and self.min_guests > self.max_guests:
+            raise ValueError("Số khách tối thiểu không được lớn hơn số khách tối đa")
+        if self.max_invoice_amount is not None and self.min_invoice_amount > self.max_invoice_amount:
+            raise ValueError("Giá hóa đơn tối thiểu không được lớn hơn giá tối đa")
         return self
 
 
-class FinancialReport(BaseModel):
-    bo_loc: ReportFilters
-    doanh_thu: Decimal
-    chi_phi: Decimal
-    tong_hoa_don: int = Field(ge=0)
-    lua_chon_nhieu_nhat: str | None = None
+class InvoiceReportItem(BaseModel):
+    id: int
+    paid_at: datetime
+    work_shift: WorkShift
+    guest_count: int = Field(gt=0)
+    revenue: Decimal = Field(ge=0)
+    cost: Decimal = Field(ge=0)
+    lines: list[InvoiceLine] = Field(default_factory=list)
 
     @computed_field
     @property
-    def loi_nhuan(self) -> Decimal:
-        return self.doanh_thu - self.chi_phi
+    def profit(self) -> Decimal:
+        return self.revenue - self.cost
+
+
+class FinancialReport(BaseModel):
+    filters: ReportFilters
+    revenue: Decimal
+    cost: Decimal
+    total_invoices: int = Field(ge=0)
+    best_selling_item: str | None = None
+    invoices: list[InvoiceReportItem] = Field(default_factory=list)
+
+    @computed_field
+    @property
+    def profit(self) -> Decimal:
+        return self.revenue - self.cost
 
 
 class SampleFinancialReport(FinancialReport):
@@ -80,9 +103,9 @@ def best_selling_item(invoices: list[Invoice]) -> MenuItem | None:
     quantity_by_id: Counter[int] = Counter()
     items_by_id: dict[int, MenuItem] = {}
     for invoice in invoices:
-        for line in invoice.dong_hoa_don:
+        for line in invoice.lines:
             items_by_id.setdefault(line.item.id, line.item)
-            quantity_by_id[line.item.id] += line.so_luong
+            quantity_by_id[line.item.id] += line.quantity
     if not quantity_by_id:
         return None
     item_id, _ = quantity_by_id.most_common(1)[0]

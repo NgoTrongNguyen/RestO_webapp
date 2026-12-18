@@ -14,14 +14,14 @@ class MenuItem(BaseModel):
 
 class InvoiceLine(BaseModel):
     item: MenuItem
-    so_luong: int = Field(gt=0)
+    quantity: int = Field(gt=0)
 
 
 class Invoice(BaseModel):
     id: int
-    thoi_gian_tt: AwareDatetime
-    ca_lam: WorkShift
-    so_khach: int = Field(gt=0)
-    doanh_thu: Decimal = Field(ge=0)
-    chi_phi: Decimal = Field(ge=0)
-    dong_hoa_don: list[InvoiceLine]
+    paid_at: AwareDatetime
+    work_shift: WorkShift
+    guest_count: int = Field(gt=0)
+    revenue: Decimal = Field(ge=0)
+    cost: Decimal = Field(ge=0)
+    lines: list[InvoiceLine]
