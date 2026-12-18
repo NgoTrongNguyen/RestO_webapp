@@ -1,8 +1,13 @@
-from typing import Annotated
+from datetime import date
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ValidationError
 
 from ..auth.store import require_permission
+from ..finance.enums import WorkShift
 from ..finance.manager import Manager
 from ..finance.sample_data import sample_invoices
 from ..finance.schemas import ReportFilters, SampleFinancialReport
@@ -11,12 +16,92 @@ router = APIRouter(
     prefix="/finance", tags=["finance"], dependencies=[Depends(require_permission("finance:read"))],
 )
 
+LEGACY_FILTER_NAMES = {
+    "ngay_bat_dau": "start_date",
+    "ngay_ket_thuc": "end_date",
+    "ca_lam": "work_shift",
+    "so_khach_min": "min_guests",
+    "so_khach_max": "max_guests",
+    "gia_hoa_don_min": "min_invoice_amount",
+    "gia_hoa_don_max": "max_invoice_amount",
+}
+LEGACY_SHIFTS = {
+    "ca_ngay": "all_day",
+    "buoi_sang": "morning",
+    "buoi_chieu": "afternoon",
+    "buoi_toi": "evening",
+}
+LEGACY_RESPONSE_NAMES = {
+    **{current: legacy for legacy, current in LEGACY_FILTER_NAMES.items()},
+    "filters": "bo_loc",
+    "revenue": "doanh_thu",
+    "cost": "chi_phi",
+    "profit": "loi_nhuan",
+    "total_invoices": "tong_hoa_don",
+    "best_selling_item": "lua_chon_nhieu_nhat",
+    "invoices": "hoa_don",
+    "paid_at": "thoi_gian_tt",
+    "guest_count": "so_khach",
+    "lines": "dong_hoa_don",
+    "quantity": "so_luong",
+}
+LEGACY_SHIFT_VALUES = {current: legacy for legacy, current in LEGACY_SHIFTS.items()}
+
+
+class FinanceQuery(BaseModel):
+    start_date: date | None = None
+    end_date: date | None = None
+    work_shift: WorkShift | None = None
+    min_guests: int | None = None
+    max_guests: int | None = None
+    min_invoice_amount: int | None = None
+    max_invoice_amount: int | None = None
+    ngay_bat_dau: date | None = None
+    ngay_ket_thuc: date | None = None
+    ca_lam: Literal["ca_ngay", "buoi_sang", "buoi_chieu", "buoi_toi"] | None = None
+    so_khach_min: int | None = None
+    so_khach_max: int | None = None
+    gia_hoa_don_min: int | None = None
+    gia_hoa_don_max: int | None = None
+
+    def to_filters(self) -> tuple[ReportFilters, bool]:
+        values = self.model_dump(exclude_none=True)
+        legacy = "start_date" not in values and "ngay_bat_dau" in values
+        for old, current in LEGACY_FILTER_NAMES.items():
+            if old in values and current not in values:
+                values[current] = values[old]
+        shift = values.get("work_shift")
+        if shift in LEGACY_SHIFTS:
+            values["work_shift"] = LEGACY_SHIFTS[shift]
+        try:
+            return ReportFilters.model_validate(values), legacy
+        except ValidationError as error:
+            raise RequestValidationError(error.errors()) from error
+
+
+def legacy_response(value):
+    if isinstance(value, list):
+        return [legacy_response(entry) for entry in value]
+    if isinstance(value, dict):
+        return {
+            LEGACY_RESPONSE_NAMES.get(key, key): (
+                LEGACY_SHIFT_VALUES.get(entry, entry) if key == "work_shift" else legacy_response(entry)
+            )
+            for key, entry in value.items()
+        }
+    return value
+
 
 @router.get(
     "/report",
+    response_model=SampleFinancialReport,
     summary="Xem báo cáo tài chính mẫu",
-    description="Tổng hợp hóa đơn mẫu để phát triển và thử nghiệm bộ lọc.",
+    description="Tổng hợp hóa đơn mẫu. Hỗ trợ cả bộ tham số tiếng Anh và bộ tham số đã phát hành trước đây.",
 )
-def get_report(filters: Annotated[ReportFilters, Query()]) -> SampleFinancialReport:
+def get_report(query: Annotated[FinanceQuery, Query()]):
+    filters, legacy = query.to_filters()
     report = Manager().view_report(filters, sample_invoices())
-    return SampleFinancialReport.model_validate(report, from_attributes=True)
+    result = SampleFinancialReport.model_validate(report, from_attributes=True)
+    if legacy:
+        return JSONResponse(legacy_response(result.model_dump(mode="json")))
+    return result
