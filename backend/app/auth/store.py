@@ -8,9 +8,10 @@ from ..database import connect
 from .security import SESSION_COOKIE, cookie_token, token_hash
 
 STAFF_ROLES = frozenset({"waiter", "cashier", "inventory_manager"})
+ORDER_SUPERVISION = {"orders:write", "orders:manage", "orders:approve_cancel"}
 PERMISSIONS = {
-    "admin": {"accounts:manage", "staff:manage", "audit:read", "finance:read"},
-    "manager": {"staff:manage", "finance:read"},
+    "admin": {"accounts:manage", "staff:manage", "audit:read", "finance:read"} | ORDER_SUPERVISION,
+    "manager": {"staff:manage", "finance:read"} | ORDER_SUPERVISION,
     "waiter": {"orders:write"},
     "cashier": {"billing:write"},
     "inventory_manager": {"inventory:write"},
