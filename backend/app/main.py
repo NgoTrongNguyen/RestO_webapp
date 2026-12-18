@@ -3,7 +3,7 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from .routers import accounts, auth, finance, health, modules, orders
+from .routers import accounts, auth, finance, health, inventory, modules, orders
 
 app = FastAPI(
     title="RestO API",
@@ -18,8 +18,9 @@ app.include_router(finance.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(accounts.router, prefix="/api")
 app.include_router(orders.router, prefix="/api")
+app.include_router(inventory.router, prefix="/api")
 
-PRIVATE_PATHS = ("/api/auth/", "/api/accounts", "/api/finance/report", "/api/orders")
+PRIVATE_PATHS = ("/api/auth/", "/api/accounts", "/api/finance/report", "/api/orders", "/api/inventory")
 
 
 @app.middleware("http")

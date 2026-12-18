@@ -6,6 +6,7 @@ import LoginPage from './LoginPage.jsx';
 import { ModuleIndex, ModulePage, NotFoundPage } from './Modules.jsx';
 import OrdersPage from './orders/OrdersPage.jsx';
 import { accountApi, displayError } from './accountApi.js';
+import InventoryPage from './inventory/InventoryPage.jsx';
 
 function HomePage() {
   return (
@@ -87,6 +88,7 @@ export default function App() {
               <OrdersPage key={current.id} account={current} refreshAccount={refreshAccount} />
             ))}
           />
+          <Route path="/modules/inventory" element={accountRoute(false, (current) => <InventoryPage key={current.id} />)} />
           <Route path="/modules/:slug" element={<ModulePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
