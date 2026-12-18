@@ -1,8 +1,5 @@
 const BASE = '/api/inventory';
 
-// Tạm thời: mã nhân viên đang thao tác. Khi UC7 có đăng nhập thì lấy từ phiên đăng nhập.
-export const CURRENT_STAFF_ID = 1;
-
 const FIELD_LABELS = {
   name: 'Tên',
   code: 'Mã',
@@ -37,7 +34,7 @@ function errorMessage(body, status) {
 }
 
 async function request(path, { method = 'GET', body, signal } = {}) {
-  const headers = { 'X-Staff-Id': String(CURRENT_STAFF_ID) };
+  const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const response = await fetch(`${BASE}${path}`, {
     method,
@@ -185,3 +182,6 @@ export function sumQuantity(values) {
   const thousandths = values.reduce((total, value) => total + Math.round(Number(value) * 1000), 0);
   return thousandths / 1000;
 }
+
+// Mã tài khoản (uuid) rút gọn để hiển thị người thao tác.
+export const formatStaff = (id) => `TK ${String(id).slice(0, 8)}`;

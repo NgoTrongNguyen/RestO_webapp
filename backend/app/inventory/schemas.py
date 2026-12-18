@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -177,7 +178,7 @@ class ReceiptSummary(BaseModel):
     total_amount: Decimal
     status: str
     note: str | None
-    created_by_staff_id: int | None
+    created_by_staff_id: UUID | None
     line_count: int
     created_at: datetime
     updated_at: datetime
@@ -221,5 +222,5 @@ class ChangeLog(BaseModel):
     action: str
     changes: dict[str, Any]
     reason: str | None
-    staff_id: int | None
+    staff_id: UUID | None
     occurred_at: datetime

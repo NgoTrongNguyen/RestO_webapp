@@ -4,6 +4,7 @@ import json
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 import psycopg
 from psycopg import errors, sql
@@ -149,6 +150,8 @@ def _json_default(value: Any) -> str:
         return str(value)
     if isinstance(value, (date, datetime)):
         return value.isoformat()
+    if isinstance(value, UUID):
+        return str(value)
     raise TypeError(f"Không chuyển được {type(value).__name__} sang JSON")
 
 
@@ -163,7 +166,7 @@ def log_change(
     entity: dict[str, Any],
     action: str,
     changes: dict[str, Any],
-    staff_id: int | None,
+    staff_id: UUID,
     reason: str | None = None,
 ) -> None:
     code = resolve_code(connection, "inventory_change_logs")
@@ -191,7 +194,7 @@ def log_update(
     entity_type: str,
     before: dict[str, Any],
     after: dict[str, Any],
-    staff_id: int | None,
+    staff_id: UUID,
     reason: str | None = None,
 ) -> None:
     changes = diff(snapshot(before), snapshot(after))

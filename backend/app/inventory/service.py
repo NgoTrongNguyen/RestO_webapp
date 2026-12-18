@@ -8,6 +8,8 @@ Quy tắc theo mức độ đã dùng:
 - Đã có phiếu nhập dùng tới: không xóa được (chỉ ngừng dùng), mọi lần sửa đều ghi nhật ký.
 """
 
+from uuid import UUID
+
 import psycopg
 
 from .common import (
@@ -64,7 +66,7 @@ def get_supplier(connection: psycopg.Connection, supplier_id: int, *, lock: bool
 
 
 def create_supplier(
-    connection: psycopg.Connection, payload: SupplierCreate, staff_id: int | None
+    connection: psycopg.Connection, payload: SupplierCreate, staff_id: UUID
 ) -> dict:
     code = resolve_code(connection, "inventory_suppliers", payload.code)
     row = connection.execute(
@@ -79,7 +81,7 @@ def create_supplier(
 
 
 def update_supplier(
-    connection: psycopg.Connection, supplier_id: int, payload: SupplierUpdate, staff_id: int | None
+    connection: psycopg.Connection, supplier_id: int, payload: SupplierUpdate, staff_id: UUID
 ) -> dict:
     before = get_supplier(connection, supplier_id, lock=True)
     changes = payload.model_dump(exclude_unset=True)
@@ -94,7 +96,7 @@ def update_supplier(
     return after
 
 
-def delete_supplier(connection: psycopg.Connection, supplier_id: int, staff_id: int | None) -> None:
+def delete_supplier(connection: psycopg.Connection, supplier_id: int, staff_id: UUID) -> None:
     supplier = get_supplier(connection, supplier_id, lock=True)
     if supplier["in_use"]:
         raise conflict(
@@ -137,7 +139,7 @@ def get_ingredient(connection: psycopg.Connection, ingredient_id: int, *, lock: 
 
 
 def create_ingredient(
-    connection: psycopg.Connection, payload: IngredientCreate, staff_id: int | None
+    connection: psycopg.Connection, payload: IngredientCreate, staff_id: UUID
 ) -> dict:
     code = resolve_code(connection, "inventory_ingredients", payload.code)
     row = connection.execute(
@@ -152,7 +154,7 @@ def create_ingredient(
 
 
 def update_ingredient(
-    connection: psycopg.Connection, ingredient_id: int, payload: IngredientUpdate, staff_id: int | None
+    connection: psycopg.Connection, ingredient_id: int, payload: IngredientUpdate, staff_id: UUID
 ) -> dict:
     before = get_ingredient(connection, ingredient_id, lock=True)
     changes = payload.model_dump(exclude_unset=True)
@@ -176,7 +178,7 @@ def update_ingredient(
     return after
 
 
-def delete_ingredient(connection: psycopg.Connection, ingredient_id: int, staff_id: int | None) -> None:
+def delete_ingredient(connection: psycopg.Connection, ingredient_id: int, staff_id: UUID) -> None:
     ingredient = get_ingredient(connection, ingredient_id, lock=True)
     if ingredient["in_use"]:
         raise conflict(
@@ -238,7 +240,7 @@ def ensure_not_base_unit(unit: str, ingredient: dict) -> None:
 
 
 def create_unit_conversion(
-    connection: psycopg.Connection, payload: UnitConversionCreate, staff_id: int | None
+    connection: psycopg.Connection, payload: UnitConversionCreate, staff_id: UUID
 ) -> dict:
     ingredient = get_ingredient(connection, payload.ingredient_id, lock=True)
     ensure_not_base_unit(payload.unit, ingredient)
@@ -258,7 +260,7 @@ def update_unit_conversion(
     connection: psycopg.Connection,
     conversion_id: int,
     payload: UnitConversionUpdate,
-    staff_id: int | None,
+    staff_id: UUID,
 ) -> dict:
     before = get_unit_conversion(connection, conversion_id, lock=True)
     changes = payload.model_dump(exclude_unset=True)
@@ -277,7 +279,7 @@ def update_unit_conversion(
     return after
 
 
-def delete_unit_conversion(connection: psycopg.Connection, conversion_id: int, staff_id: int | None) -> None:
+def delete_unit_conversion(connection: psycopg.Connection, conversion_id: int, staff_id: UUID) -> None:
     conversion = get_unit_conversion(connection, conversion_id, lock=True)
     if conversion["in_use"]:
         raise conflict(

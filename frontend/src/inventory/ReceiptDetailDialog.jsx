@@ -4,6 +4,7 @@ import {
   formatDay,
   formatMoney,
   formatQuantity,
+  formatStaff,
   formatTime,
   ingredientsApi,
   moneyInput,
@@ -71,7 +72,7 @@ export default function ReceiptDetailDialog({ receiptId, onClose, onChanged }) {
               <dt>Trạng thái</dt>
               <dd><span className={`status ${data.status === 'active' ? 'status--ok' : 'status--unavailable'}`}>{STATUS_LABELS[data.status]}</span></dd>
             </div>
-            {data.created_by_staff_id !== null && <div><dt>Người lập</dt><dd>NV {data.created_by_staff_id}</dd></div>}
+            {data.created_by_staff_id !== null && <div><dt>Người lập</dt><dd>{formatStaff(data.created_by_staff_id)}</dd></div>}
             {data.note && <div><dt>Ghi chú</dt><dd>{data.note}</dd></div>}
           </dl>
 
@@ -341,7 +342,7 @@ function History({ history }) {
               {entry.entity_type === 'receipt_detail' && <span className="inv-code">{entry.entity_code}</span>}
               <span className="inv-muted">
                 {formatDate(entry.occurred_at)} {formatTime(entry.occurred_at)}
-                {entry.staff_id !== null && ` · NV ${entry.staff_id}`}
+                {entry.staff_id !== null && ` · ${formatStaff(entry.staff_id)}`}
               </span>
             </p>
             {entry.action === 'create' ? (

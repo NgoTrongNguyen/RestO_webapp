@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
+from uuid import UUID
 
 import psycopg
 
@@ -131,7 +132,7 @@ def add_movement(
     movement_type: str,
     quantity_change: Decimal,
     source_ref: str,
-    staff_id: int | None,
+    staff_id: UUID,
     reason: str | None = None,
 ) -> None:
     if quantity_change == 0:
@@ -227,7 +228,7 @@ def receipt_snapshot(receipt: dict[str, Any]) -> dict[str, Any]:
 # Lập, sửa, hủy phiếu
 
 
-def create_receipt(connection: psycopg.Connection, payload: ReceiptCreate, staff_id: int | None) -> dict:
+def create_receipt(connection: psycopg.Connection, payload: ReceiptCreate, staff_id: UUID) -> dict:
     supplier = active_supplier(connection, payload.supplier_id)
     today = restaurant_today(connection)
 
@@ -319,7 +320,7 @@ def create_receipt(connection: psycopg.Connection, payload: ReceiptCreate, staff
 
 
 def update_receipt(
-    connection: psycopg.Connection, receipt_id: int, payload: ReceiptUpdate, staff_id: int | None
+    connection: psycopg.Connection, receipt_id: int, payload: ReceiptUpdate, staff_id: UUID
 ) -> dict:
     receipt = lock_active_receipt(connection, receipt_id)
     current = get_receipt(connection, receipt_id)
@@ -364,7 +365,7 @@ def update_receipt_line(
     receipt_id: int,
     line_id: int,
     payload: ReceiptLineUpdate,
-    staff_id: int | None,
+    staff_id: UUID,
 ) -> dict:
     receipt = lock_active_receipt(connection, receipt_id)
     line = connection.execute(
@@ -464,7 +465,7 @@ def update_receipt_line(
 
 
 def cancel_receipt(
-    connection: psycopg.Connection, receipt_id: int, payload: ReceiptCancel, staff_id: int | None
+    connection: psycopg.Connection, receipt_id: int, payload: ReceiptCancel, staff_id: UUID
 ) -> dict:
     receipt = lock_active_receipt(connection, receipt_id)
     lines = connection.execute(
