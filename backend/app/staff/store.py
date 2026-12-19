@@ -73,6 +73,7 @@ def assign_shifts(connection, payload: ShiftAssignInput, actor: dict) -> tuple[l
         FROM user_accounts
         WHERE id = ANY(%s::uuid[]) AND status = 'active' AND roles && %s::text[]
         ORDER BY username
+        FOR SHARE
         """,
         (payload.account_ids, sorted(STAFF_ROLES)),
     ).fetchall()
