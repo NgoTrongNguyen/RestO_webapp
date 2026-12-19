@@ -69,3 +69,20 @@ export async function getFinanceReport(filters, signal) {
 
   return response.json();
 }
+
+export async function getFinanceReportHistory(limit = 10, signal) {
+  const fetchSignal = signal
+    ? AbortSignal.any([signal, AbortSignal.timeout(6000)])
+    : AbortSignal.timeout(6000);
+
+  const response = await fetch(`/api/finance/reports/history?limit=${encodeURIComponent(limit)}`, {
+    cache: 'no-store',
+    signal: fetchSignal,
+  });
+
+  if (!response.ok) {
+    return [];
+  }
+
+  return response.json();
+}

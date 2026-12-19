@@ -3,6 +3,7 @@ import {
   DEFAULT_FINANCE_FILTERS,
   WORK_SHIFTS,
   getFinanceReport,
+  getFinanceReportHistory,
 } from './finance.js';
 
 const currencyFormatter = new Intl.NumberFormat('vi-VN', {
@@ -45,6 +46,7 @@ export default function FinancePanel() {
   const [formFilters, setFormFilters] = useState(DEFAULT_FINANCE_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(DEFAULT_FINANCE_FILTERS);
   const [state, setState] = useState({ status: 'loading', data: null, error: null });
+  const [history, setHistory] = useState([]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -54,6 +56,14 @@ export default function FinancePanel() {
       (data) => {
         if (!controller.signal.aborted) {
           setState({ status: 'ready', data, error: null });
+          getFinanceReportHistory(10, controller.signal).then(
+            (items) => {
+              if (!controller.signal.aborted && Array.isArray(items)) {
+                setHistory(items);
+              }
+            },
+            () => {},
+          );
         }
       },
       (err) => {
@@ -285,6 +295,51 @@ export default function FinancePanel() {
             ) : (
               <p className="finance-empty">Không có hóa đơn nào khớp với bộ lọc.</p>
             )}
+          </div>
+        </div>
+      )}
+
+      {history.length > 0 && (
+        <div className="finance-invoices">
+          <h3 className="finance-section-title">Lịch sử xem báo cáo gần đây</h3>
+          <div className="table-scroll">
+            <table className="finance-table">
+              <thead>
+                <tr>
+                  <th>Thời điểm xem</th>
+                  <th>Người xem</th>
+                  <th>Khoảng ngày</th>
+                  <th>Ca làm</th>
+                  <th className="num">Hóa đơn</th>
+                  <th className="num">Doanh thu</th>
+                  <th className="num">Lợi nhuận</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((entry) => {
+                  const entryProfit = Number(entry.profit ?? 0);
+                  return (
+                    <tr key={entry.id}>
+                      <td>{formatDateTime(entry.viewed_at)}</td>
+                      <td>{entry.viewed_by_username || '—'}</td>
+                      <td>
+                        {entry.start_date} → {entry.end_date}
+                      </td>
+                      <td>{shiftLabelByValue[entry.work_shift] ?? entry.work_shift}</td>
+                      <td className="num">{entry.total_invoices}</td>
+                      <td className="num">{formatCurrency(entry.revenue)}</td>
+                      <td
+                        className={`num ${
+                          entryProfit >= 0 ? 'kpi-value--positive' : 'kpi-value--negative'
+                        }`}
+                      >
+                        {formatCurrency(entry.profit)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
