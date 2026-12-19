@@ -7,14 +7,14 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ValidationError
 
 from ..auth.store import require_permission
+from ..finance import store
 from ..finance.enums import WorkShift
 from ..finance.manager import Manager
 from ..finance.sample_data import sample_invoices
-from ..finance.schemas import ReportFilters, SampleFinancialReport
+from ..finance.schemas import ReportFilters, ReportHistoryItem, SampleFinancialReport
 
-router = APIRouter(
-    prefix="/finance", tags=["finance"], dependencies=[Depends(require_permission("finance:read"))],
-)
+read_finance = require_permission("finance:read")
+router = APIRouter(prefix="/finance", tags=["finance"], dependencies=[Depends(read_finance)])
 
 LEGACY_FILTER_NAMES = {
     "ngay_bat_dau": "start_date",
@@ -98,10 +98,26 @@ def legacy_response(value):
     summary="Xem báo cáo tài chính mẫu",
     description="Tổng hợp hóa đơn mẫu. Hỗ trợ cả bộ tham số tiếng Anh và bộ tham số đã phát hành trước đây.",
 )
-def get_report(query: Annotated[FinanceQuery, Query()]):
+def get_report(
+    query: Annotated[FinanceQuery, Query()],
+    actor=Depends(read_finance),
+):
     filters, legacy = query.to_filters()
     report = Manager().view_report(filters, sample_invoices())
     result = SampleFinancialReport.model_validate(report, from_attributes=True)
+    with store.finance_connection() as connection:
+        store.save_report_history(connection, result, actor["id"])
     if legacy:
         return JSONResponse(legacy_response(result.model_dump(mode="json")))
     return result
+
+
+@router.get(
+    "/reports/history",
+    response_model=list[ReportHistoryItem],
+    summary="Xem lịch sử các lần xem báo cáo tài chính",
+    description="Trả về tối đa 50 lần xem báo cáo gần nhất đã được lưu trong cơ sở dữ liệu.",
+)
+def get_report_history(limit: Annotated[int, Query(ge=1, le=50)] = 20):
+    with store.finance_connection() as connection:
+        return store.list_report_history(connection, limit=limit)

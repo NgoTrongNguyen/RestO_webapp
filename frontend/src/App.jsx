@@ -6,6 +6,7 @@ import LoginPage from './LoginPage.jsx';
 import MenuPage from './menu/MenuPage.jsx';
 import { ModuleIndex, ModulePage, NotFoundPage } from './Modules.jsx';
 import OrdersPage from './orders/OrdersPage.jsx';
+import StaffPage from './staff/StaffPage.jsx';
 import { accountApi, displayError } from './accountApi.js';
 import InventoryPage from './inventory/InventoryPage.jsx';
 
@@ -94,6 +95,12 @@ export default function App() {
             path="/modules/menu"
             element={accountRoute(false, (current) => (
               <MenuPage key={current.id} account={current} refreshAccount={refreshAccount} />
+            ))}
+          />
+          <Route
+            path="/modules/staff"
+            element={accountRoute(false, (current) => (
+              <StaffPage key={current.id} account={current} refreshAccount={refreshAccount} />
             ))}
           />
           <Route path="/modules/:slug" element={<ModulePage />} />
