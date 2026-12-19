@@ -6,6 +6,7 @@ import {
   displayError,
   formatDateTime,
   formatRangeLabel,
+  formatTime,
   getViewRange,
   shiftAnchorDate,
   staffApi,

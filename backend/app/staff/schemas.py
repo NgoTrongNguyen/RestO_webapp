@@ -24,6 +24,8 @@ class ShiftAssignInput(BaseModel):
 
     @model_validator(mode="after")
     def validate_time_range(self):
+        if self.start_time.tzinfo is not None or self.end_time.tzinfo is not None:
+            raise ValueError("Giờ ca làm phải là giờ địa phương.")
         if self.end_time <= self.start_time:
             raise ValueError("Giờ kết thúc phải sau giờ bắt đầu.")
         return self

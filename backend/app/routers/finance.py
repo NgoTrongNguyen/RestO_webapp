@@ -13,9 +13,8 @@ from ..finance.manager import Manager
 from ..finance.sample_data import sample_invoices
 from ..finance.schemas import ReportFilters, ReportHistoryItem, SampleFinancialReport
 
-router = APIRouter(
-    prefix="/finance", tags=["finance"], dependencies=[Depends(require_permission("finance:read"))],
-)
+read_finance = require_permission("finance:read")
+router = APIRouter(prefix="/finance", tags=["finance"], dependencies=[Depends(read_finance)])
 
 LEGACY_FILTER_NAMES = {
     "ngay_bat_dau": "start_date",
@@ -101,7 +100,7 @@ def legacy_response(value):
 )
 def get_report(
     query: Annotated[FinanceQuery, Query()],
-    actor=Depends(require_permission("finance:read")),
+    actor=Depends(read_finance),
 ):
     filters, legacy = query.to_filters()
     report = Manager().view_report(filters, sample_invoices())
