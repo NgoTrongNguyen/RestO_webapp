@@ -12,7 +12,7 @@ from fastapi import HTTPException, Request, Response
 
 SESSION_COOKIE = "resto_session"
 DEVICE_COOKIE = "resto_device"
-SECURE_COOKIES = os.getenv("AUTH_COOKIE_SECURE", "false").lower() == "true"
+SECURE_COOKIES = os.getenv("VERCEL") == "1" or os.getenv("AUTH_COOKIE_SECURE", "false").lower() == "true"
 logger = logging.getLogger(__name__)
 
 
@@ -60,7 +60,8 @@ def protect_browser_request(request: Request) -> None:
     if request.method in {"GET", "HEAD", "OPTIONS"}:
         return
     origin = request.headers.get("origin")
-    if origin and origin != f"{request.url.scheme}://{request.url.netloc}":
+    scheme = "https" if os.getenv("VERCEL") == "1" else request.url.scheme
+    if origin and origin != f"{scheme}://{request.url.netloc}":
         raise HTTPException(403, "Yêu cầu đến từ một địa chỉ khác.")
     if request.headers.get("sec-fetch-site") == "cross-site":
         raise HTTPException(403, "Yêu cầu đến từ một địa chỉ khác.")

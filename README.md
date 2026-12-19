@@ -19,6 +19,22 @@ docker compose up --build --wait
 
 Giao diện gọi đường dẫn `/api` qua proxy của Vite. Endpoint kiểm tra kết nối thực hiện truy vấn `SELECT 1` trên PostgreSQL và trả HTTP 503 nếu cơ sở dữ liệu không phản hồi.
 
+## Triển khai Vercel
+
+Kết nối repo GitHub với Vercel ở thư mục gốc (`.`), đặt Production Branch là `main`. Tệp `vercel.json` build React vào `frontend/dist`, chuyển `/api` tới FastAPI và chỉ bật deploy Git tự động cho nhánh `main`. GitHub Actions chạy kiểm tra build, migration PostgreSQL 17 và API khi có thay đổi trên `dev` hoặc `main`.
+
+Thiết lập các biến môi trường Production trên Vercel:
+
+| Biến | Giá trị |
+| --- | --- |
+| `DATABASE_URL` | Chuỗi kết nối PostgreSQL online có TLS, ví dụ từ Neon |
+| `SMTP_HOST`, `SMTP_PORT` | Máy chủ SMTP gửi email xác minh |
+| `SMTP_FROM` | Địa chỉ người gửi được xác thực |
+| `SMTP_USER`, `SMTP_PASSWORD` | Thông tin xác thực SMTP nếu cần |
+| `SMTP_STARTTLS` | `true` đối với SMTP dùng STARTTLS |
+
+API tự áp dụng migration trước khi xử lý yêu cầu đầu tiên và dùng cookie HTTPS trên Vercel. Tạo tài khoản Admin đầu tiên từ môi trường tin cậy đã cấu hình `DATABASE_URL` bằng `python -m app.auth.bootstrap` (chạy trong thư mục `backend`). Thiết lập SMTP để đăng nhập bằng mã xác minh. Giữ các thông tin kết nối trong môi trường triển khai và tiếp tục dùng Docker Compose với Mailpit khi chạy local.
+
 ## Khung phân hệ RESTO
 
 Trang chủ dẫn đến bảy phân hệ theo đặc tả RESTO. `GET /api/modules` trả danh mục phân hệ và `GET /api/modules/{slug}` trả thông tin một phân hệ.
