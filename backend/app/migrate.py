@@ -7,6 +7,8 @@ MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "migrations"
 
 def migrate() -> None:
     migrations = sorted(MIGRATIONS_DIR.glob("[0-9][0-9][0-9]_*.sql"))
+    if not migrations:
+        raise RuntimeError("No SQL migrations found")
     applied_now = []
     with connect() as connection:
         connection.execute("SELECT pg_advisory_xact_lock(hashtext('resto_schema_migrations'))")
