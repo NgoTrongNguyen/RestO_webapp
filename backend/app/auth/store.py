@@ -10,12 +10,13 @@ from .security import SESSION_COOKIE, cookie_token, token_hash
 STAFF_ROLES = frozenset({"waiter", "cashier", "inventory_manager"})
 ORDER_SUPERVISION = {"orders:write", "orders:manage", "orders:approve_cancel"}
 MENU_MANAGEMENT = {"menu:write", "menu:status", "menu:read"}
+STAFF_READ = {"staff:read"}
 PERMISSIONS = {
-    "admin": {"accounts:manage", "staff:manage", "audit:read", "finance:read"} | MENU_MANAGEMENT | ORDER_SUPERVISION,
-    "manager": {"staff:manage", "finance:read"} | MENU_MANAGEMENT | ORDER_SUPERVISION,
-    "waiter": {"orders:write", "menu:read"},
-    "cashier": {"billing:write", "menu:read"},
-    "inventory_manager": {"inventory:write", "menu:read", "menu:status"},
+    "admin": {"accounts:manage", "staff:manage", "audit:read", "finance:read"} | STAFF_READ | MENU_MANAGEMENT | ORDER_SUPERVISION,
+    "manager": {"staff:manage", "finance:read"} | STAFF_READ | MENU_MANAGEMENT | ORDER_SUPERVISION,
+    "waiter": {"orders:write", "menu:read"} | STAFF_READ,
+    "cashier": {"billing:write", "menu:read"} | STAFF_READ,
+    "inventory_manager": {"inventory:write", "menu:read", "menu:status"} | STAFF_READ,
     "customer": {"menu:read"},
 }
 ACCOUNT_FIELDS = "id, username, email, roles, status, created_at"
