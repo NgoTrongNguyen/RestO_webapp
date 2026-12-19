@@ -2,6 +2,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Literal, Self
+from uuid import UUID
 
 from pydantic import BaseModel, Field, computed_field, model_validator
 
@@ -96,6 +97,26 @@ class FinancialReport(BaseModel):
 
 class SampleFinancialReport(FinancialReport):
     data_source: Literal["sample"] = "sample"
+
+
+class ReportHistoryItem(BaseModel):
+    id: int
+    viewed_by: UUID | None = None
+    viewed_by_username: str | None = None
+    start_date: date
+    end_date: date
+    work_shift: WorkShift
+    min_guests: int
+    max_guests: int | None = None
+    min_invoice_amount: int
+    max_invoice_amount: int | None = None
+    revenue: Decimal
+    cost: Decimal
+    profit: Decimal
+    total_invoices: int
+    best_selling_item: str | None = None
+    data_source: str
+    viewed_at: datetime
 
 
 def best_selling_item(invoices: list[Invoice]) -> MenuItem | None:
