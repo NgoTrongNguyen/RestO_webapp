@@ -39,11 +39,11 @@ MODULES = (
         code="UC3",
         slug="staff",
         title="Nhân viên và ca làm",
-        summary="Lập lịch, phân ca và xử lý yêu cầu đổi ca hoặc nghỉ.",
+        summary="Lập lịch, phân công ca làm và thông báo cho nhân viên.",
         workflows=(
-            "Tạo ca, phân công nhân viên và thông báo lịch làm việc.",
-            "Duyệt yêu cầu đổi ca hoặc xin nghỉ.",
-            "Kiểm tra trùng lịch và xác nhận làm thêm giờ.",
+            "Xem lịch phân công theo ngày (toàn bộ với quản lý, cá nhân với nhân viên).",
+            "Phân công ca làm cho nhiều nhân viên và kiểm tra trùng giờ từng nhân viên.",
+            "Gửi và hiển thị thông báo phân ca ngay trên hệ thống và qua email.",
         ),
     ),
     RestaurantModule(
