@@ -21,7 +21,7 @@ Giao diện gọi đường dẫn `/api` qua proxy của Vite. Endpoint kiểm t
 
 ## Triển khai Vercel
 
-Kết nối repo GitHub với Vercel ở thư mục gốc (`.`), đặt Production Branch là `main`. Tệp `vercel.json` build React vào `frontend/dist`, chuyển `/api` tới FastAPI và chỉ bật deploy Git tự động cho nhánh `main`. GitHub Actions chạy kiểm tra build, migration PostgreSQL 17 và API khi có thay đổi trên `dev` hoặc `main`.
+Tệp `vercel.json` build React vào `frontend/dist` và chuyển `/api` tới FastAPI. GitHub Actions chạy kiểm tra build, migration PostgreSQL 17 và API khi có thay đổi trên `dev` hoặc `main`. Sau khi CI thành công, job `deploy-production` tự triển khai commit từ `main` bằng Vercel CLI. Cấu hình GitHub environment `resto-production` dành riêng cho nhánh `main`, với biến `RESTO_VERCEL_ORG_ID`, `RESTO_VERCEL_PROJECT_ID` và secret `RESTO_VERCEL_TOKEN` giới hạn theo project Vercel.
 
 Thiết lập các biến môi trường Production trên Vercel:
 
