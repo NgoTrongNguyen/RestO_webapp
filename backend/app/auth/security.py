@@ -66,13 +66,12 @@ def protect_browser_request(request: Request) -> None:
         raise HTTPException(403, "Yêu cầu đến từ một địa chỉ khác.")
 
 
-def deliver_code(address: str, code: str, purpose: str) -> None:
+def send_email(address: str, subject: str, body: str) -> None:
     message = EmailMessage()
     message["From"] = os.getenv("SMTP_FROM", "resto@resto.local")
     message["To"] = address
-    message["Subject"] = "RestO - Mã xác minh"
-    reason = "đăng nhập trên thiết bị mới" if purpose == "login" else "đặt lại mật khẩu"
-    message.set_content(f"Mã {reason} của bạn: {code}\nMã hết hạn sau 10 phút.")
+    message["Subject"] = subject
+    message.set_content(body)
     try:
         with smtplib.SMTP(os.getenv("SMTP_HOST", "mail"), int(os.getenv("SMTP_PORT", "1025")),
                           timeout=5) as smtp:
@@ -83,4 +82,13 @@ def deliver_code(address: str, code: str, purpose: str) -> None:
                 smtp.login(username, os.environ["SMTP_PASSWORD"])
             smtp.send_message(message)
     except (OSError, smtplib.SMTPException, KeyError, ValueError):
-        logger.error("Could not deliver a RestO verification message")
+        logger.error("Could not deliver a RestO email message")
+
+
+def deliver_code(address: str, code: str, purpose: str) -> None:
+    reason = "đăng nhập trên thiết bị mới" if purpose == "login" else "đặt lại mật khẩu"
+    send_email(
+        address,
+        "RestO - Mã xác minh",
+        f"Mã {reason} của bạn: {code}\nMã hết hạn sau 10 phút.",
+    )
