@@ -82,7 +82,7 @@ docker compose exec backend python -m app.auth.bootstrap
 
 Mở giao diện và đăng nhập bằng tài khoản vừa tạo. Lấy mã xác minh tại hộp thư Mailpit trên cổng `8025` khi sử dụng thiết bị mới hoặc khôi phục mật khẩu. Compose chuyển email OTP vào Mailpit mặc định. Để dùng SMTP khác, cấu hình `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_STARTTLS`, cùng `SMTP_USER` và `SMTP_PASSWORD` nếu máy chủ yêu cầu xác thực. Bật `AUTH_COOKIE_SECURE=true` khi phục vụ trang qua HTTPS.
 
-Phiên đăng nhập hết hạn sau 8 giờ. Người dùng có thể xem và thu hồi các phiên của mình. Admin quản lý vai trò và đọc nhật ký hoạt động. Quản lý có thể tạo và khóa tài khoản nhân viên phục vụ, thu ngân hoặc quản lý kho. Báo cáo tài chính yêu cầu tài khoản có quyền `finance:read`.
+Phiên đăng nhập hết hạn sau 8 giờ. Người dùng có thể xem và thu hồi các phiên của mình. Admin có quyền truy cập mọi phân hệ, quản lý vai trò và đọc nhật ký hoạt động. Quản lý có thể tạo và khóa tài khoản nhân viên phục vụ, thu ngân hoặc quản lý kho. Báo cáo tài chính yêu cầu tài khoản có quyền `finance:read`.
 
 ## Đơn hàng và bàn ăn (UC2)
 
