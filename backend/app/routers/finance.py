@@ -11,7 +11,7 @@ from ..finance import store
 from ..finance.enums import WorkShift
 from ..finance.manager import Manager
 from ..finance.print import ExcelPrint
-from ..finance.schemas import FinancialReport, ReportFilters, ReportHistoryItem
+from ..finance.schemas import DailyOverview, FinancialReport, ReportFilters, ReportHistoryItem
 
 read_finance = require_permission("finance:read")
 router = APIRouter(prefix="/finance", tags=["finance"], dependencies=[Depends(read_finance)])
@@ -92,6 +92,12 @@ def legacy_response(value):
     return value
 
 
+@router.get("/overview", response_model=DailyOverview, summary="Doanh thu theo ngày")
+def get_daily_overview(day: date):
+    with store.finance_connection() as connection:
+        return store.daily_overview(connection, day)
+
+
 @router.get(
     "/report",
     response_model=FinancialReport,
@@ -107,6 +113,7 @@ def get_report(
         invoices = store.list_billing_invoices(connection)
         report = Manager().view_report(filters, invoices)
         result = FinancialReport.model_validate(report, from_attributes=True)
+        result.cost = None  # UC4 chưa cung cấp giá vốn thực tế cho UC5.
         store.save_report_history(connection, result, actor["id"])
     if legacy:
         return JSONResponse(legacy_response(result.model_dump(mode="json")))
@@ -124,6 +131,7 @@ def export_report_excel(query: Annotated[FinanceQuery, Query()]):
         invoices = store.list_billing_invoices(connection)
     report = Manager().view_report(filters, invoices)
     result = FinancialReport.model_validate(report, from_attributes=True)
+    result.cost = None
     content = ExcelPrint().print(result)
     filename = f"bao-cao-tai-chinh-{filters.start_date}_{filters.end_date}.xlsx"
     return Response(
