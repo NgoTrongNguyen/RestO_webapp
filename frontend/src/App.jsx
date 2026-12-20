@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import AccountsPage from './AccountsPage.jsx';
+import BillingPage from './billing/BillingPage.jsx';
 import HealthPanel from './HealthPanel.jsx';
 import LoginPage from './LoginPage.jsx';
 import MenuPage from './menu/MenuPage.jsx';
@@ -101,6 +102,12 @@ export default function App() {
             path="/modules/staff"
             element={accountRoute(false, (current) => (
               <StaffPage key={current.id} account={current} refreshAccount={refreshAccount} />
+            ))}
+          />
+          <Route
+            path="/modules/billing"
+            element={accountRoute(false, (current) => (
+              <BillingPage key={current.id} account={current} refreshAccount={refreshAccount} />
             ))}
           />
           <Route path="/modules/:slug" element={<ModulePage />} />

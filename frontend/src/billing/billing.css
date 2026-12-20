@@ -1,0 +1,112 @@
+.billing-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-end: 1rem;
+}
+
+.billing-tabs button[aria-selected="true"] {
+  background: #1d5140;
+  color: #fff;
+}
+
+.billing-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  gap: 1.25rem;
+  align-items: start;
+  margin-block-start: 1rem;
+}
+
+@media (max-width: 52rem) {
+  .billing-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.bill-orders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.65rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.bill-order-card {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  min-height: 5rem;
+  padding: 0.7rem 0.8rem;
+  border: 2px solid transparent;
+  border-radius: 0.65rem;
+  background: #fff1d6;
+  text-align: start;
+  color: #23302a;
+}
+
+.bill-order-card span {
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+.bill-order-card[aria-pressed="true"] {
+  border-color: #173b31;
+}
+
+.bill-lines {
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bill-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid #dedfd6;
+}
+
+.bill-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block: 0.75rem;
+  font-size: 1.15rem;
+}
+
+.bill-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+
+.bill-methods button[aria-pressed="true"] {
+  background: #1d5140;
+  color: #fff;
+}
+
+.invoice-sheet h3 {
+  margin: 0;
+}
+
+/* Khi in, chỉ in hóa đơn, ẩn phần còn lại của trang. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .invoice-sheet,
+  .invoice-sheet * {
+    visibility: visible;
+  }
+
+  .invoice-sheet {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+}
