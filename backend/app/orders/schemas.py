@@ -109,3 +109,4 @@ class MenuChoice(BaseModel):
     price: Decimal
     status: Literal["available", "sold_out", "paused"]
     category: str
+    is_recommended: bool = False

@@ -24,7 +24,7 @@ app.include_router(menu.router, prefix="/api")
 app.include_router(staff.router, prefix="/api")
 
 PRIVATE_PATHS = (
-    "/api/auth/", "/api/accounts", "/api/finance/report",
+    "/api/auth/", "/api/accounts", "/api/finance/",
     "/api/orders", "/api/billing", "/api/inventory", "/api/menu", "/api/staff",
 )
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   DEFAULT_FINANCE_FILTERS,
   WORK_SHIFTS,
+  exportFinanceExcel,
   getFinanceReport,
   getFinanceReportHistory,
 } from './finance.js';
@@ -42,13 +43,17 @@ function formatOrderLines(lines) {
     .join(', ');
 }
 
-export default function FinancePanel() {
+export default function FinancePanel({ account }) {
+  const canReadFinance = !account || account.permissions?.includes('finance:read');
   const [formFilters, setFormFilters] = useState(DEFAULT_FINANCE_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(DEFAULT_FINANCE_FILTERS);
   const [state, setState] = useState({ status: 'loading', data: null, error: null });
   const [history, setHistory] = useState([]);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
 
   useEffect(() => {
+    if (!canReadFinance) return undefined;
     const controller = new AbortController();
     setState((prev) => ({ ...prev, status: 'loading', error: null }));
 
@@ -78,7 +83,20 @@ export default function FinancePanel() {
     );
 
     return () => controller.abort();
-  }, [appliedFilters]);
+  }, [appliedFilters, canReadFinance]);
+
+  if (!canReadFinance) {
+    return (
+      <section className="panel finance-panel" aria-labelledby="finance-heading">
+        <div className="panel-header">
+          <h2 id="finance-heading">Báo cáo tài chính</h2>
+        </div>
+        <p className="finance-error" role="alert">
+          Bạn không có quyền truy cập báo cáo tài chính.
+        </p>
+      </section>
+    );
+  }
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -93,6 +111,18 @@ export default function FinancePanel() {
   function handleReset() {
     setFormFilters(DEFAULT_FINANCE_FILTERS);
     setAppliedFilters(DEFAULT_FINANCE_FILTERS);
+  }
+
+  async function handleExportExcel() {
+    setExporting(true);
+    setExportError('');
+    try {
+      await exportFinanceExcel(appliedFilters);
+    } catch (err) {
+      setExportError(err?.message || 'Không thể xuất file Excel.');
+    } finally {
+      setExporting(false);
+    }
   }
 
   const report = state.data;
@@ -110,6 +140,9 @@ export default function FinancePanel() {
         </div>
         {report?.data_source === 'sample' && (
           <span className="status status--sample">Dữ liệu mẫu</span>
+        )}
+        {report?.data_source === 'billing' && (
+          <span className="status">Dữ liệu hóa đơn (UC5)</span>
         )}
       </div>
 
@@ -195,15 +228,35 @@ export default function FinancePanel() {
           />
         </label>
 
-        <div className="finance-actions">
+        <div className="finance-actions finance-no-print">
           <button type="submit" className="btn-primary" disabled={loading}>
             {loading ? 'Đang tải…' : 'Xem báo cáo'}
           </button>
           <button type="button" onClick={handleReset} disabled={loading}>
             Đặt lại
           </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            disabled={loading || !report}
+          >
+            In PDF
+          </button>
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            disabled={loading || exporting || !report}
+          >
+            {exporting ? 'Đang xuất Excel…' : 'Xuất Excel'}
+          </button>
         </div>
       </form>
+
+      {exportError && (
+        <p className="finance-error finance-no-print" role="alert">
+          {exportError}
+        </p>
+      )}
 
       {state.status === 'error' && (
         <p className="finance-error" role="alert">
@@ -219,6 +272,24 @@ export default function FinancePanel() {
 
       {report && (
         <div className="finance-results" aria-live="polite">
+          <div className="finance-print-summary">
+            <p>
+              <strong>Kỳ báo cáo:</strong> {report.filters?.start_date} → {report.filters?.end_date} ·{' '}
+              <strong>Ca làm:</strong>{' '}
+              {shiftLabelByValue[report.filters?.work_shift] ?? report.filters?.work_shift}
+            </p>
+            <p>
+              <strong>Số khách:</strong> {report.filters?.min_guests ?? 0} –{' '}
+              {report.filters?.max_guests ?? 'Không giới hạn'} ·{' '}
+              <strong>Giá hóa đơn:</strong> {formatCurrency(report.filters?.min_invoice_amount ?? 0)} –{' '}
+              {report.filters?.max_invoice_amount != null
+                ? formatCurrency(report.filters.max_invoice_amount)
+                : 'Không giới hạn'}
+            </p>
+            <p>
+              <strong>Thời điểm in:</strong> {formatDateTime(new Date().toISOString())}
+            </p>
+          </div>
           <div className="finance-kpis">
             <article className="kpi-card">
               <span className="kpi-label">Doanh thu</span>
@@ -300,7 +371,7 @@ export default function FinancePanel() {
       )}
 
       {history.length > 0 && (
-        <div className="finance-invoices">
+        <div className="finance-invoices finance-no-print">
           <h3 className="finance-section-title">Lịch sử xem báo cáo gần đây</h3>
           <div className="table-scroll">
             <table className="finance-table">

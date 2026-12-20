@@ -110,6 +110,12 @@ export default function App() {
               <BillingPage key={current.id} account={current} refreshAccount={refreshAccount} />
             ))}
           />
+          <Route
+            path="/modules/finance"
+            element={accountRoute(false, (current) => (
+              <ModulePage slug="finance" account={current} />
+            ))}
+          />
           <Route path="/modules/:slug" element={<ModulePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

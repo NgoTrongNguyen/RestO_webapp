@@ -3,15 +3,15 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ValidationError
 
 from ..auth.store import require_permission
 from ..finance import store
 from ..finance.enums import WorkShift
 from ..finance.manager import Manager
-from ..finance.sample_data import sample_invoices
-from ..finance.schemas import ReportFilters, ReportHistoryItem, SampleFinancialReport
+from ..finance.print import ExcelPrint
+from ..finance.schemas import FinancialReport, ReportFilters, ReportHistoryItem
 
 read_finance = require_permission("finance:read")
 router = APIRouter(prefix="/finance", tags=["finance"], dependencies=[Depends(read_finance)])
@@ -94,22 +94,43 @@ def legacy_response(value):
 
 @router.get(
     "/report",
-    response_model=SampleFinancialReport,
-    summary="Xem báo cáo tài chính mẫu",
-    description="Tổng hợp hóa đơn mẫu. Hỗ trợ cả bộ tham số tiếng Anh và bộ tham số đã phát hành trước đây.",
+    response_model=FinancialReport,
+    summary="Xem báo cáo tài chính",
+    description="Tổng hợp hóa đơn từ phân hệ thanh toán (UC5). Hỗ trợ cả bộ tham số tiếng Anh và bộ tham số đã phát hành trước đây.",
 )
 def get_report(
     query: Annotated[FinanceQuery, Query()],
     actor=Depends(read_finance),
 ):
     filters, legacy = query.to_filters()
-    report = Manager().view_report(filters, sample_invoices())
-    result = SampleFinancialReport.model_validate(report, from_attributes=True)
     with store.finance_connection() as connection:
+        invoices = store.list_billing_invoices(connection)
+        report = Manager().view_report(filters, invoices)
+        result = FinancialReport.model_validate(report, from_attributes=True)
         store.save_report_history(connection, result, actor["id"])
     if legacy:
         return JSONResponse(legacy_response(result.model_dump(mode="json")))
     return result
+
+
+@router.get(
+    "/report/excel",
+    summary="Xuất báo cáo tài chính ra Excel (.xlsx)",
+    description="Xuất chi tiết báo cáo và danh sách hóa đơn từ phân hệ thanh toán (UC5) ra file Excel.",
+)
+def export_report_excel(query: Annotated[FinanceQuery, Query()]):
+    filters, _legacy = query.to_filters()
+    with store.finance_connection() as connection:
+        invoices = store.list_billing_invoices(connection)
+    report = Manager().view_report(filters, invoices)
+    result = FinancialReport.model_validate(report, from_attributes=True)
+    content = ExcelPrint().print(result)
+    filename = f"bao-cao-tai-chinh-{filters.start_date}_{filters.end_date}.xlsx"
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.get(

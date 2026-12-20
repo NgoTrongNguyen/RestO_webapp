@@ -373,7 +373,7 @@ def kitchen_items(connection) -> list[dict]:
 def list_menu(connection) -> list[dict]:
     return connection.execute(
         """
-        SELECT m.id, m.name, m.price, m.status, c.name AS category
+        SELECT m.id, m.name, m.price, m.status, m.is_recommended, c.name AS category
         FROM menu_items m JOIN menu_categories c ON c.id = m.category_id
         ORDER BY c.name, m.name
         """

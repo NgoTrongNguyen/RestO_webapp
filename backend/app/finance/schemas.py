@@ -87,6 +87,7 @@ class FinancialReport(BaseModel):
     cost: Decimal
     total_invoices: int = Field(ge=0)
     best_selling_item: str | None = None
+    data_source: str = "billing"
     invoices: list[InvoiceReportItem] = Field(default_factory=list)
 
     @computed_field
@@ -121,13 +122,14 @@ class ReportHistoryItem(BaseModel):
 
 def best_selling_item(invoices: list[Invoice]) -> MenuItem | None:
     """Return the highest-selling item, with ties in first-seen order."""
-    quantity_by_id: Counter[int] = Counter()
-    items_by_id: dict[int, MenuItem] = {}
+    quantity_by_key: Counter[str] = Counter()
+    items_by_key: dict[str, MenuItem] = {}
     for invoice in invoices:
         for line in invoice.lines:
-            items_by_id.setdefault(line.item.id, line.item)
-            quantity_by_id[line.item.id] += line.quantity
-    if not quantity_by_id:
+            key = line.item.name.strip().lower()
+            items_by_key.setdefault(key, line.item)
+            quantity_by_key[key] += line.quantity
+    if not quantity_by_key:
         return None
-    item_id, _ = quantity_by_id.most_common(1)[0]
-    return items_by_id[item_id]
+    item_key, _ = quantity_by_key.most_common(1)[0]
+    return items_by_key[item_key]
