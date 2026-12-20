@@ -23,5 +23,5 @@ class Invoice(BaseModel):
     work_shift: WorkShift
     guest_count: int = Field(gt=0)
     revenue: Decimal = Field(ge=0)
-    cost: Decimal = Field(ge=0)
+    cost: Decimal | None = Field(ge=0)
     lines: list[InvoiceLine]

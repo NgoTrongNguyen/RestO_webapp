@@ -62,6 +62,7 @@ export default function LoginPage({ onAuthenticated }) {
   return (
     <section className="login-card panel" aria-labelledby="login-title">
       <h1 id="login-title">{form.title}</h1>
+      {mode === 'login' && <p className="login-intro">Đăng nhập để truy cập hệ thống quản lý RestO.</p>}
       {notice && <p className="account-notice" role="status">{notice}</p>}
       {error && <p className="account-error" role="alert">{error}</p>}
       <form className="account-form" key={mode} onSubmit={submit}>

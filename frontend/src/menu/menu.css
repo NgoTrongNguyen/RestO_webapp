@@ -259,6 +259,28 @@
   gap: 0.5rem;
 }
 
+.menu-badge--recommended {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.menu-checkbox {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.menu-checkbox input[type='checkbox'] {
+  width: auto;
+  min-height: auto;
+}
+
 .menu-back {
   margin-block-start: 1.4rem;
 }

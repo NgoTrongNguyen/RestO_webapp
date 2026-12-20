@@ -17,6 +17,7 @@ export default function MenuItemForm({ categories, item, submitLabel, pending, o
         description: String(data.get('description')).trim() || null,
         image_url: String(data.get('image_url')).trim() || null,
         status: String(data.get('status')),
+        is_recommended: data.get('is_recommended') === 'on',
       });
       if (!item) form.reset();
     } catch (failure) {
@@ -60,6 +61,14 @@ export default function MenuItemForm({ categories, item, submitLabel, pending, o
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
+        </label>
+        <label className="menu-checkbox">
+          <input
+            type="checkbox"
+            name="is_recommended"
+            defaultChecked={Boolean(item?.is_recommended)}
+          />
+          <span>Món gợi ý</span>
         </label>
         <div className="menu-form-actions">
           <button type="submit" className="account-primary">{pending ? 'Đang lưu…' : submitLabel}</button>
