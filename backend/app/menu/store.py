@@ -14,7 +14,7 @@ from ..database import connect
 
 ITEM_FIELDS = """
     i.id, i.category_id, c.name AS category_name, i.name, i.price, i.description,
-    i.image_url, i.status, i.created_at, i.updated_at
+    i.image_url, i.status, i.is_recommended, i.created_at, i.updated_at
 """
 ITEM_SELECT = f"""
     SELECT {ITEM_FIELDS}
@@ -130,12 +130,12 @@ def create_item(connection, payload) -> dict:
     _ensure_unique_name(connection, payload.category_id, payload.name)
     try:
         created = connection.execute(
-            "INSERT INTO menu_items (category_id, name, price, description, image_url, status) "
-            "VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+            "INSERT INTO menu_items (category_id, name, price, description, image_url, status, is_recommended) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id",
             (
                 payload.category_id, payload.name, payload.price,
                 _normalize_optional(payload.description), _normalize_optional(payload.image_url),
-                payload.status,
+                payload.status, payload.is_recommended,
             ),
         ).fetchone()
     except UniqueViolation:
@@ -152,13 +152,13 @@ def update_item(connection, item_id: int, payload) -> dict:
             """
             UPDATE menu_items
             SET category_id = %s, name = %s, price = %s, description = %s,
-                image_url = %s, status = %s, updated_at = now()
+                image_url = %s, status = %s, is_recommended = %s, updated_at = now()
             WHERE id = %s
             """,
             (
                 payload.category_id, payload.name, payload.price,
                 _normalize_optional(payload.description), _normalize_optional(payload.image_url),
-                payload.status, item_id,
+                payload.status, payload.is_recommended, item_id,
             ),
         )
     except UniqueViolation:

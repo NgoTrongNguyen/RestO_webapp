@@ -1,11 +1,15 @@
 import os
+from collections import defaultdict
 from contextlib import contextmanager
+from decimal import Decimal
 from uuid import UUID
 
 from psycopg.rows import dict_row
 
 from ..database import connect
-from .schemas import ReportHistoryItem, SampleFinancialReport
+from .enums import WorkShift
+from .placeholders import Invoice, InvoiceLine, MenuItem
+from .schemas import VIETNAM_TIMEZONE, FinancialReport, ReportHistoryItem
 
 
 def _max_saved_reports() -> int:
@@ -27,9 +31,74 @@ def finance_connection():
         yield connection
 
 
+def _shift_from_paid_at(paid_at) -> WorkShift:
+    hour = paid_at.astimezone(VIETNAM_TIMEZONE).hour
+    if hour < 12:
+        return WorkShift.MORNING
+    if hour < 18:
+        return WorkShift.AFTERNOON
+    return WorkShift.EVENING
+
+
+def list_billing_invoices(connection) -> list[Invoice]:
+    """Truy xuất hóa đơn đã thanh toán từ phân hệ UC5 (billing)."""
+    invoice_rows = connection.execute(
+        """
+        SELECT
+            i.id,
+            i.paid_at,
+            i.total AS revenue,
+            COALESCE(t.seats, 1) AS guest_count
+        FROM invoices i
+        LEFT JOIN orders o ON o.id = i.order_id
+        LEFT JOIN dining_tables t ON t.id = o.table_id
+        ORDER BY i.paid_at ASC, i.id ASC
+        """
+    ).fetchall()
+
+    if not invoice_rows:
+        return []
+
+    item_rows = connection.execute(
+        """
+        SELECT
+            ii.invoice_id,
+            ii.name,
+            ii.quantity,
+            COALESCE(MIN(m.id), ii.id) AS menu_item_id
+        FROM invoice_items ii
+        LEFT JOIN menu_items m ON lower(btrim(m.name)) = lower(btrim(ii.name))
+        GROUP BY ii.id, ii.invoice_id, ii.name, ii.quantity
+        ORDER BY ii.invoice_id ASC, ii.id ASC
+        """
+    ).fetchall()
+
+    lines_by_invoice: dict[int, list[InvoiceLine]] = defaultdict(list)
+    for row in item_rows:
+        lines_by_invoice[row["invoice_id"]].append(
+            InvoiceLine(
+                item=MenuItem(id=row["menu_item_id"], name=row["name"]),
+                quantity=row["quantity"],
+            )
+        )
+
+    return [
+        Invoice(
+            id=row["id"],
+            paid_at=row["paid_at"],
+            work_shift=_shift_from_paid_at(row["paid_at"]),
+            guest_count=max(1, int(row["guest_count"])),
+            revenue=row["revenue"],
+            cost=Decimal("0"),
+            lines=lines_by_invoice.get(row["id"], []),
+        )
+        for row in invoice_rows
+    ]
+
+
 def save_report_history(
     connection,
-    report: SampleFinancialReport,
+    report: FinancialReport,
     viewed_by: UUID | None,
     max_saved: int = MAX_SAVED_REPORTS,
 ) -> int:

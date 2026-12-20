@@ -29,6 +29,7 @@ class MenuItemInput(BaseModel):
     description: Description | None = None
     image_url: ImageUrl | None = None
     status: ItemStatus = "available"
+    is_recommended: bool = False
 
     @field_validator("price")
     @classmethod
@@ -58,6 +59,7 @@ class MenuItemView(BaseModel):
     description: str | None
     image_url: str | None
     status: ItemStatus
+    is_recommended: bool = False
     created_at: datetime
     updated_at: datetime
 

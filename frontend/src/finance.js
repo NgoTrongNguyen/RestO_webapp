@@ -5,15 +5,22 @@ export const WORK_SHIFTS = [
   { value: 'evening', label: 'Buổi tối' },
 ];
 
-export const DEFAULT_FINANCE_FILTERS = {
-  start_date: '2026-11-01',
-  end_date: '2026-11-30',
-  work_shift: 'all_day',
-  min_guests: '0',
-  max_guests: '',
-  min_invoice_amount: '0',
-  max_invoice_amount: '',
-};
+function todayIsoVn() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+}
+
+export const DEFAULT_FINANCE_FILTERS = (() => {
+  const today = todayIsoVn();
+  return {
+    start_date: `${today.slice(0, 7)}-01`,
+    end_date: today,
+    work_shift: 'all_day',
+    min_guests: '0',
+    max_guests: '',
+    min_invoice_amount: '0',
+    max_invoice_amount: '',
+  };
+})();
 
 function extractErrorMessage(payload) {
   if (!payload || !payload.detail) {
@@ -30,7 +37,7 @@ function extractErrorMessage(payload) {
   return 'Giá trị bộ lọc không hợp lệ.';
 }
 
-export async function getFinanceReport(filters, signal) {
+function buildFinanceParams(filters) {
   const params = new URLSearchParams();
   params.set('start_date', filters.start_date);
   params.set('end_date', filters.end_date);
@@ -47,6 +54,11 @@ export async function getFinanceReport(filters, signal) {
   if (filters.max_invoice_amount !== '' && filters.max_invoice_amount != null) {
     params.set('max_invoice_amount', String(filters.max_invoice_amount));
   }
+  return params;
+}
+
+export async function getFinanceReport(filters, signal) {
+  const params = buildFinanceParams(filters);
 
   const fetchSignal = signal
     ? AbortSignal.any([signal, AbortSignal.timeout(6000)])
@@ -68,6 +80,34 @@ export async function getFinanceReport(filters, signal) {
   }
 
   return response.json();
+}
+
+export async function exportFinanceExcel(filters) {
+  const params = buildFinanceParams(filters);
+  const response = await fetch(`/api/finance/report/excel?${params.toString()}`, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10000),
+  });
+
+  if (!response.ok) {
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+    throw new Error(extractErrorMessage(payload));
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `bao-cao-tai-chinh-${filters.start_date}_${filters.end_date}.xlsx`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 export async function getFinanceReportHistory(limit = 10, signal) {

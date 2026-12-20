@@ -96,6 +96,9 @@ function ItemRow({ item, categories, canWrite, canStatus, pending, perform }) {
             <div className="menu-item-heading">
               <strong>{item.name}</strong>
               <span className="menu-item-price">{formatMoney(item.price)}</span>
+              {item.is_recommended && (
+                <span className="menu-badge--recommended">Gợi ý</span>
+              )}
             </div>
             {item.description && <p className="menu-item-description">{item.description}</p>}
             <span className={`menu-status menu-status--${item.status}`}>{ITEM_STATUS[item.status]}</span>
