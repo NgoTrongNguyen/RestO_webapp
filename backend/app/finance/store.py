@@ -1,7 +1,7 @@
 import os
 from collections import defaultdict
 from contextlib import contextmanager
-from decimal import Decimal
+from datetime import date, datetime, time
 from uuid import UUID
 
 from psycopg.rows import dict_row
@@ -38,6 +38,17 @@ def _shift_from_paid_at(paid_at) -> WorkShift:
     if hour < 18:
         return WorkShift.AFTERNOON
     return WorkShift.EVENING
+
+
+def daily_overview(connection, day: date) -> dict:
+    start = datetime.combine(day, time.min, tzinfo=VIETNAM_TIMEZONE)
+    return connection.execute(
+        """
+        SELECT COALESCE(sum(total), 0) AS revenue, count(*) AS total_invoices
+        FROM invoices WHERE paid_at >= %s AND paid_at < %s::timestamptz + interval '24 hours'
+        """,
+        (start, start),
+    ).fetchone()
 
 
 def list_billing_invoices(connection) -> list[Invoice]:
@@ -89,7 +100,7 @@ def list_billing_invoices(connection) -> list[Invoice]:
             work_shift=_shift_from_paid_at(row["paid_at"]),
             guest_count=max(1, int(row["guest_count"])),
             revenue=row["revenue"],
-            cost=Decimal("0"),
+            cost=None,
             lines=lines_by_invoice.get(row["id"], []),
         )
         for row in invoice_rows

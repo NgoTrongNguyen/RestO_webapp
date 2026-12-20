@@ -1,6 +1,6 @@
 # RestO
 
-Bộ khung localhost cho ứng dụng quản lý nhà hàng RestO. Giao diện React chạy qua Vite, API dùng FastAPI và cơ sở dữ liệu dùng image chính thức `postgres:17`.
+Ứng dụng quản lý nhà hàng RestO. Giao diện React chạy qua Vite, API dùng FastAPI và cơ sở dữ liệu local dùng image chính thức `postgres:17`.
 
 ## Chạy local
 
@@ -37,7 +37,7 @@ API tự áp dụng migration trước khi xử lý yêu cầu đầu tiên và 
 
 ## Khung phân hệ RESTO
 
-Trang chủ dẫn đến bảy phân hệ theo đặc tả RESTO. `GET /api/modules` trả danh mục phân hệ và `GET /api/modules/{slug}` trả thông tin một phân hệ.
+Sau khi đăng nhập, trang tổng quan hiển thị số liệu thực tế theo quyền của tài khoản, gồm doanh thu trong ngày, tình trạng bàn, thực đơn và ca làm. Thanh điều hướng dẫn đến bảy phân hệ theo đặc tả RESTO. `GET /api/modules` trả danh mục phân hệ và `GET /api/modules/{slug}` trả thông tin một phân hệ.
 
 | Ca sử dụng | Phân hệ | Đường dẫn |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ docker compose exec backend python -m app.auth.bootstrap
 
 Mở giao diện và đăng nhập bằng tài khoản vừa tạo. Lấy mã xác minh tại hộp thư Mailpit trên cổng `8025` khi sử dụng thiết bị mới hoặc khôi phục mật khẩu. Compose chuyển email OTP vào Mailpit mặc định. Để dùng SMTP khác, cấu hình `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_STARTTLS`, cùng `SMTP_USER` và `SMTP_PASSWORD` nếu máy chủ yêu cầu xác thực. Bật `AUTH_COOKIE_SECURE=true` khi phục vụ trang qua HTTPS.
 
-Phiên đăng nhập hết hạn sau 8 giờ. Người dùng có thể xem và thu hồi các phiên của mình. Admin quản lý vai trò và đọc nhật ký hoạt động. Quản lý có thể tạo và khóa tài khoản nhân viên phục vụ, thu ngân hoặc quản lý kho. Báo cáo tài chính mẫu yêu cầu tài khoản có quyền `finance:read`.
+Phiên đăng nhập hết hạn sau 8 giờ. Người dùng có thể xem và thu hồi các phiên của mình. Admin quản lý vai trò và đọc nhật ký hoạt động. Quản lý có thể tạo và khóa tài khoản nhân viên phục vụ, thu ngân hoặc quản lý kho. Báo cáo tài chính yêu cầu tài khoản có quyền `finance:read`.
 
 ## Đơn hàng và bàn ăn (UC2)
 
@@ -100,7 +100,7 @@ Một số điểm cần biết khi tích hợp với các phân hệ khác:
 - Thực đơn lấy từ bảng `menu_items` của UC1. Chỉ món `available` mới gọi được. Tạo danh mục và món thử tại `/modules/menu` trước khi gọi món.
 - Tên món và đơn giá được chụp lại vào `order_items` lúc gọi, nên đơn cũ không đổi khi menu thay đổi.
 - Kiểm tra nguyên liệu (UC4) chưa được nối. Hiện chỉ chặn món có trạng thái `sold_out` hoặc `paused`.
-- `POST /api/orders/{id}/close` kết thúc đơn và chuyển bàn sang chờ dọn. UC5 sẽ gọi bước này sau khi thanh toán.
+- `POST /api/orders/{id}/close` kết thúc đơn và chuyển bàn sang chờ dọn. UC5 sử dụng nghiệp vụ này khi thanh toán thành công.
 - Hủy món đang chế biến cần quyền `orders:approve_cancel` (quản lý, Admin) thay cho mã PIN, vì UC7 chưa có PIN.
 - UC7 chưa có vai trò bếp, nên phục vụ và quản lý đều cập nhật được trạng thái món trên màn hình bếp.
 
@@ -113,7 +113,7 @@ Một số điểm cần biết khi tích hợp với các phân hệ khác:
 
 Để thay đổi cấu trúc dữ liệu, thêm tệp SQL đánh số tiếp theo, ví dụ `008_next_migration.sql`, rồi chạy lại `docker compose up --build --wait`. Tên lớp và mã nguồn dùng tiếng Anh theo quy ước của dự án.
 
-API `/api/finance/report` hỗ trợ bộ tham số tiếng Anh mới (`start_date`, `end_date`, `work_shift`) và bộ tham số tiếng Việt đã phát hành. Phản hồi tương ứng với bộ tên tham số mà client sử dụng.
+API `/api/finance/report` hỗ trợ bộ tham số tiếng Anh mới (`start_date`, `end_date`, `work_shift`) và bộ tham số tiếng Việt đã phát hành. Phản hồi tương ứng với bộ tên tham số mà client sử dụng. Báo cáo sử dụng hóa đơn đã thanh toán từ UC5, xuất Excel qua `/api/finance/report/excel` và cung cấp doanh thu theo ngày cho dashboard qua `/api/finance/overview`. Số khách được ước tính theo sức chứa bàn, chi phí và lợi nhuận trả về `null` khi chưa tích hợp giá vốn từ UC4.
 
 Các cổng mặc định và tài khoản phát triển local có trong `.env.example`. Tạo `.env` từ tệp mẫu nếu cần thay đổi cấu hình. Các biến `POSTGRES_DB`, `POSTGRES_USER` và `POSTGRES_PASSWORD` khởi tạo cơ sở dữ liệu trên volume mới. Khi volume đã có dữ liệu, hãy cập nhật tài khoản trong PostgreSQL trước khi đổi cấu hình kết nối.
 

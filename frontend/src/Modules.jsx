@@ -39,28 +39,6 @@ function ModuleResource({ slug, children }) {
   return children(result.data);
 }
 
-export function ModuleIndex() {
-  return (
-    <section className="catalog" aria-labelledby="modules-heading">
-      <h2 id="modules-heading">Phân hệ</h2>
-      <ModuleResource>
-        {(modules) => (
-          <ul className="module-grid">
-            {modules.map((module) => (
-              <li key={module.code}>
-                <Link className="module-card" to={`/modules/${module.slug}`}>
-                  <h3>{module.title}</h3>
-                  <p>{module.summary}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </ModuleResource>
-    </section>
-  );
-}
-
 export function ModulePage({ slug: propSlug, account }) {
   const params = useParams();
   const slug = propSlug ?? params.slug;

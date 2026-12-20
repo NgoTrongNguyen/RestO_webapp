@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Utensils } from 'lucide-react';
 import { displayError, formatMoney, ITEM_STATUS, menuApi } from './api.js';
 import MenuItemForm from './MenuItemForm.jsx';
 import './menu.css';
@@ -89,9 +90,9 @@ function ItemRow({ item, categories, canWrite, canStatus, pending, perform }) {
     <li className="menu-item">
       <div className="menu-item-head">
         <div className="menu-item-main">
-          {item.image_url && (
+          {item.image_url ? (
             <img className="menu-item-image" src={item.image_url} alt="" loading="lazy" />
-          )}
+          ) : <span className="menu-item-image menu-item-image--placeholder" aria-hidden="true"><Utensils size={25} /></span>}
           <div className="menu-item-text">
             <div className="menu-item-heading">
               <strong>{item.name}</strong>

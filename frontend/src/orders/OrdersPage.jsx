@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Armchair } from 'lucide-react';
 import { displayError } from '../accountApi.js';
 import KitchenBoard from './KitchenBoard.jsx';
 import OrderPanel from './OrderPanel.jsx';
@@ -17,7 +18,7 @@ function TableCard({ table, selected, onSelect }) {
         aria-pressed={selected}
         onClick={() => onSelect(table.id)}
       >
-        <strong>{table.name}</strong>
+        <span className="table-card-heading"><Armchair size={20} aria-hidden="true" /><strong>{table.name}</strong></span>
         <span>{table.seats} chỗ · {TABLE_STATUS[table.status]}</span>
         {table.status === 'occupied' && <span>{formatMoney(table.order_total)}</span>}
         {table.status === 'reserved' && table.reservation && (

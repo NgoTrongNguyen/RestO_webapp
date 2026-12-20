@@ -24,7 +24,8 @@ const shiftLabelByValue = Object.fromEntries(
 );
 
 function formatCurrency(value) {
-  const num = Number(value ?? 0);
+  if (value == null) return 'Chưa có dữ liệu';
+  const num = Number(value);
   if (Number.isNaN(num)) return '0 ₫';
   return currencyFormatter.format(num);
 }
@@ -127,7 +128,7 @@ export default function FinancePanel({ account }) {
 
   const report = state.data;
   const loading = state.status === 'loading';
-  const profit = Number(report?.profit ?? 0);
+  const profit = report?.profit == null ? null : Number(report.profit);
 
   return (
     <section className="panel finance-panel" aria-labelledby="finance-heading">
@@ -181,7 +182,7 @@ export default function FinancePanel({ account }) {
         </label>
 
         <label className="field">
-          <span>Số khách tối thiểu</span>
+          <span>Số khách ước tính tối thiểu</span>
           <input
             type="number"
             name="min_guests"
@@ -192,7 +193,7 @@ export default function FinancePanel({ account }) {
         </label>
 
         <label className="field">
-          <span>Số khách tối đa</span>
+          <span>Số khách ước tính tối đa</span>
           <input
             type="number"
             name="max_guests"
@@ -272,6 +273,9 @@ export default function FinancePanel({ account }) {
 
       {report && (
         <div className="finance-results" aria-live="polite">
+          {report.data_source === 'billing' && (
+            <p className="finance-data-note">Số khách được ước tính theo sức chứa bàn. Chi phí và lợi nhuận sẽ có khi dữ liệu giá vốn được tích hợp.</p>
+          )}
           <div className="finance-print-summary">
             <p>
               <strong>Kỳ báo cáo:</strong> {report.filters?.start_date} → {report.filters?.end_date} ·{' '}
@@ -279,7 +283,7 @@ export default function FinancePanel({ account }) {
               {shiftLabelByValue[report.filters?.work_shift] ?? report.filters?.work_shift}
             </p>
             <p>
-              <strong>Số khách:</strong> {report.filters?.min_guests ?? 0} –{' '}
+              <strong>Số khách ước tính:</strong> {report.filters?.min_guests ?? 0} –{' '}
               {report.filters?.max_guests ?? 'Không giới hạn'} ·{' '}
               <strong>Giá hóa đơn:</strong> {formatCurrency(report.filters?.min_invoice_amount ?? 0)} –{' '}
               {report.filters?.max_invoice_amount != null
@@ -303,7 +307,7 @@ export default function FinancePanel({ account }) {
 
             <article className="kpi-card">
               <span className="kpi-label">Lợi nhuận</span>
-              <strong className={`kpi-value ${profit >= 0 ? 'kpi-value--positive' : 'kpi-value--negative'}`}>
+              <strong className={`kpi-value ${profit == null ? '' : profit >= 0 ? 'kpi-value--positive' : 'kpi-value--negative'}`}>
                 {formatCurrency(report.profit)}
               </strong>
             </article>
@@ -331,7 +335,7 @@ export default function FinancePanel({ account }) {
                       <th>Mã HĐ</th>
                       <th>Thời gian</th>
                       <th>Ca làm</th>
-                      <th className="num">Khách</th>
+                      <th className="num">Khách ước tính</th>
                       <th>Món đã gọi</th>
                       <th className="num">Doanh thu</th>
                       <th className="num">Chi phí</th>
@@ -340,7 +344,7 @@ export default function FinancePanel({ account }) {
                   </thead>
                   <tbody>
                     {report.invoices.map((invoice) => {
-                      const invoiceProfit = Number(invoice.profit ?? 0);
+                      const invoiceProfit = invoice.profit == null ? null : Number(invoice.profit);
                       return (
                         <tr key={invoice.id}>
                           <td className="invoice-id">#{invoice.id}</td>
@@ -352,7 +356,7 @@ export default function FinancePanel({ account }) {
                           <td className="num">{formatCurrency(invoice.cost)}</td>
                           <td
                             className={`num ${
-                              invoiceProfit >= 0 ? 'kpi-value--positive' : 'kpi-value--negative'
+                              invoiceProfit == null ? '' : invoiceProfit >= 0 ? 'kpi-value--positive' : 'kpi-value--negative'
                             }`}
                           >
                             {formatCurrency(invoice.profit)}
@@ -381,6 +385,7 @@ export default function FinancePanel({ account }) {
                   <th>Người xem</th>
                   <th>Khoảng ngày</th>
                   <th>Ca làm</th>
+                  <th>Nguồn dữ liệu</th>
                   <th className="num">Hóa đơn</th>
                   <th className="num">Doanh thu</th>
                   <th className="num">Lợi nhuận</th>
@@ -388,7 +393,7 @@ export default function FinancePanel({ account }) {
               </thead>
               <tbody>
                 {history.map((entry) => {
-                  const entryProfit = Number(entry.profit ?? 0);
+                  const entryProfit = entry.profit == null ? null : Number(entry.profit);
                   return (
                     <tr key={entry.id}>
                       <td>{formatDateTime(entry.viewed_at)}</td>
@@ -397,11 +402,12 @@ export default function FinancePanel({ account }) {
                         {entry.start_date} → {entry.end_date}
                       </td>
                       <td>{shiftLabelByValue[entry.work_shift] ?? entry.work_shift}</td>
+                      <td>{entry.data_source === 'sample' ? 'Dữ liệu mẫu' : 'Hóa đơn'}</td>
                       <td className="num">{entry.total_invoices}</td>
                       <td className="num">{formatCurrency(entry.revenue)}</td>
                       <td
                         className={`num ${
-                          entryProfit >= 0 ? 'kpi-value--positive' : 'kpi-value--negative'
+                          entryProfit == null ? '' : entryProfit >= 0 ? 'kpi-value--positive' : 'kpi-value--negative'
                         }`}
                       >
                         {formatCurrency(entry.profit)}

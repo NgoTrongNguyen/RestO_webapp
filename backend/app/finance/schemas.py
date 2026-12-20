@@ -46,7 +46,10 @@ class ReportFilters(BaseModel):
         return FinancialReport(
             filters=self,
             revenue=sum((invoice.revenue for invoice in matched_invoices), Decimal(0)),
-            cost=sum((invoice.cost for invoice in matched_invoices), Decimal(0)),
+            cost=(
+                None if any(invoice.cost is None for invoice in matched_invoices)
+                else sum((invoice.cost for invoice in matched_invoices), Decimal(0))
+            ),
             total_invoices=len(matched_invoices),
             best_selling_item=best_seller.name if best_seller else None,
             invoices=[
@@ -72,19 +75,19 @@ class InvoiceReportItem(BaseModel):
     work_shift: WorkShift
     guest_count: int = Field(gt=0)
     revenue: Decimal = Field(ge=0)
-    cost: Decimal = Field(ge=0)
+    cost: Decimal | None = Field(ge=0)
     lines: list[InvoiceLine] = Field(default_factory=list)
 
     @computed_field
     @property
-    def profit(self) -> Decimal:
-        return self.revenue - self.cost
+    def profit(self) -> Decimal | None:
+        return self.revenue - self.cost if self.cost is not None else None
 
 
 class FinancialReport(BaseModel):
     filters: ReportFilters
     revenue: Decimal
-    cost: Decimal
+    cost: Decimal | None
     total_invoices: int = Field(ge=0)
     best_selling_item: str | None = None
     data_source: str = "billing"
@@ -92,12 +95,17 @@ class FinancialReport(BaseModel):
 
     @computed_field
     @property
-    def profit(self) -> Decimal:
-        return self.revenue - self.cost
+    def profit(self) -> Decimal | None:
+        return self.revenue - self.cost if self.cost is not None else None
 
 
 class SampleFinancialReport(FinancialReport):
     data_source: Literal["sample"] = "sample"
+
+
+class DailyOverview(BaseModel):
+    revenue: Decimal
+    total_invoices: int = Field(ge=0)
 
 
 class ReportHistoryItem(BaseModel):
@@ -112,8 +120,8 @@ class ReportHistoryItem(BaseModel):
     min_invoice_amount: int
     max_invoice_amount: int | None = None
     revenue: Decimal
-    cost: Decimal
-    profit: Decimal
+    cost: Decimal | None
+    profit: Decimal | None
     total_invoices: int
     best_selling_item: str | None = None
     data_source: str
