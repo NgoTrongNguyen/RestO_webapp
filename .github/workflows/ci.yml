@@ -58,8 +58,13 @@ jobs:
           curl --fail --retry 10 --retry-all-errors --retry-delay 2 --max-time 20 http://127.0.0.1:8000/api/health
           python - <<'PY'
           import json
+          from secrets import token_urlsafe
           from urllib.error import HTTPError
-          from urllib.request import urlopen
+          from urllib.request import Request, urlopen
+
+          from backend.app.auth.bootstrap import bootstrap_admin
+          from backend.app.auth.security import SESSION_COOKIE, token_hash
+          from backend.app.auth.store import PERMISSIONS, auth_connection, permissions
 
           base = "http://127.0.0.1:8000/api"
           assert json.load(urlopen(base + "/health")) == {"api": "ok", "database": "ok"}
@@ -70,6 +75,33 @@ jobs:
               assert error.code == 401
           else:
               raise AssertionError("Authentication endpoint must reject an anonymous session")
+
+          # Test the Admin role against every protected module using the CI database.
+          bootstrap_admin("ci-admin", "ci-admin@example.test", token_urlsafe(24))
+          session_token = token_urlsafe(32)
+          with auth_connection() as connection:
+              account = connection.execute(
+                  "SELECT id FROM user_accounts WHERE username = %s", ("ci-admin",),
+              ).fetchone()
+              connection.execute(
+                  "INSERT INTO auth_sessions (account_id, token_hash, user_agent) VALUES (%s, %s, %s)",
+                  (account["id"], token_hash(session_token), "CI"),
+              )
+
+          def admin_get(path):
+              request = Request(base + path, headers={"Cookie": f"{SESSION_COOKIE}={session_token}"})
+              with urlopen(request, timeout=10) as response:
+                  assert response.status == 200, path
+                  return json.load(response)
+
+          admin = admin_get("/auth/me")
+          assert admin["roles"] == ["admin"]
+          assert set(admin["permissions"]) == set().union(*PERMISSIONS.values())
+          for path in ("/menu", "/orders/tables", "/staff/employees", "/inventory/ingredients",
+                       "/billing/orders", "/finance/overview?day=2026-01-01", "/accounts"):
+              admin_get(path)
+          assert "billing:write" not in permissions(["waiter"])
+          assert "accounts:manage" not in permissions(["cashier"])
           PY
 
   deploy-production:
